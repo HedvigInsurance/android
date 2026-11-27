@@ -67,7 +67,8 @@ interface LogcatLogger {
   }
 
   /**
-   * If this fails a test, consider adding [com.hedvig.android.logger.TestLogcatLoggingRule] test rule to your test.
+   * If this fails a test, add the `TestLogcatLoggingRule` test rule from `:logging-test` to it, or call
+   * `TestLogging.install()` from `@BeforeTest` in `commonTest`.
    */
   private object NoLog : LogcatLogger {
     override fun log(priority: LogPriority, throwable: Throwable?, tag: String?, message: () -> String) =

@@ -1,9 +1,15 @@
 plugins {
-  id("hedvig.jvm.library")
+  id("hedvig.multiplatform.library.ios")
   id("hedvig.gradle.plugin")
 }
 
-dependencies {
-  api(libs.junit)
-  api(projects.loggingPublic)
+kotlin {
+  sourceSets {
+    commonMain.dependencies {
+      api(projects.loggingPublic)
+    }
+    jvmMain.dependencies {
+      api(libs.junit)
+    }
+  }
 }
