@@ -1,10 +1,21 @@
+@file:OptIn(ExperimentalObjCName::class, ExperimentalObjCRefinement::class)
+
 package com.hedvig.android.core.uidata
 
 import androidx.compose.runtime.Immutable
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.experimental.ExperimentalObjCRefinement
+import kotlin.native.HiddenFromObjC
+import kotlin.native.ObjCName
 import kotlinx.serialization.Serializable
 import octopus.fragment.ItemCostFragment
 import octopus.fragment.MoneyFragment
 
+/**
+ * An amount of money in major units of [currencyCode]. Reaches Swift as `UiMoney` when a shared read returns it; the
+ * Octopus helpers stay Kotlin-only.
+ */
+@ObjCName(name = "HedvigSharedUiMoney", swiftName = "UiMoney", exact = true)
 @Immutable
 @Serializable
 data class UiMoney(val amount: Double, val currencyCode: UiCurrencyCode) {
@@ -22,12 +33,14 @@ data class UiMoney(val amount: Double, val currencyCode: UiCurrencyCode) {
     }
   }
 
+  @HiddenFromObjC
   operator fun plus(other: UiMoney): UiMoney {
     return this.copy(
       amount = amount + other.amount.toDouble(),
     )
   }
 
+  @HiddenFromObjC
   companion object {
     fun fromMoneyFragment(fragment: MoneyFragment): UiMoney {
       return UiMoney(fragment.amount, fragment.currencyCode.toUiCurrencyCode())
@@ -35,6 +48,7 @@ data class UiMoney(val amount: Double, val currencyCode: UiCurrencyCode) {
   }
 }
 
+@Immutable
 @Serializable
 data class ItemCost(
   val monthlyNet: UiMoney,
@@ -59,6 +73,7 @@ data class ItemCost(
   }
 }
 
+@Immutable
 @Serializable
 data class ItemCostDiscount(
   val campaignCode: String,
