@@ -40,7 +40,7 @@ class PublicImportantMessagesServiceTest {
     val delivered = iosGraphHolder { graph }.publicImportantMessagesService().messagesNative().await()
 
     assertThat(
-      delivered.value.orEmpty().map { listOf(it.id, it.message, it.severity, it.linkUrl, it.linkButtonText) },
+      delivered.value.orEmpty().map { listOf(it.id, it.message, it.severity, it.link?.url, it.link?.buttonText) },
     ).containsExactly(
       listOf("error-1", "Logins are failing", PublicImportantMessageSeverity.ERROR, "https://example.test", "Status"),
       listOf("info-1", "New app", PublicImportantMessageSeverity.INFO, null, null),
