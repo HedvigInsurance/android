@@ -21,11 +21,10 @@ kotlin {
       implementation(projects.coreCommonPublic)
     }
     commonTest.dependencies {
-      implementation(libs.apollo.engine.ktor)
       implementation(libs.assertK)
       implementation(libs.coroutines.test)
       implementation(libs.kotlin.test)
-      implementation(libs.ktor.client.mock)
+      implementation(projects.apolloTestServer)
     }
     nativeMain.dependencies {
       implementation(projects.iosDataBridge)

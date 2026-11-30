@@ -5,6 +5,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import com.hedvig.android.apollo.test.server.TestApolloServer
 import com.hedvig.android.data.importantmessages.PublicImportantMessage.Link
 import com.hedvig.android.data.importantmessages.PublicImportantMessage.Severity
 import kotlin.test.Test
@@ -123,7 +124,7 @@ class GetPublicImportantMessagesUseCaseTest {
   @Test
   fun `the query always goes to the network`() = runTest {
     val server = TestApolloServer { messagesJson(messageJson("info-1")) }
-    val useCase = GetPublicImportantMessagesUseCaseImpl(server.apolloClient())
+    val useCase = GetPublicImportantMessagesUseCaseImpl(server.cachedApolloClient())
 
     useCase.invoke()
     useCase.invoke()
@@ -134,7 +135,7 @@ class GetPublicImportantMessagesUseCaseTest {
   private fun useCaseAnswering(json: String?) = GetPublicImportantMessagesUseCaseImpl(
     TestApolloServer {
       json
-    }.apolloClient(),
+    }.cachedApolloClient(),
   )
 
   private fun Either<*, List<PublicImportantMessage>>.messages(): List<PublicImportantMessage> =
