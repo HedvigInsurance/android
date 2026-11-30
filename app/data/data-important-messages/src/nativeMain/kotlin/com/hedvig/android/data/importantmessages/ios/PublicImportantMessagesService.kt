@@ -32,9 +32,12 @@ class PublicImportantMessageItem(
   val id: String,
   val message: String,
   val severity: PublicImportantMessageSeverity,
-  /** Set together with [linkButtonText], or both are null. */
-  val linkUrl: String?,
-  val linkButtonText: String?,
+  val link: PublicImportantMessageLinkItem?,
+)
+
+class PublicImportantMessageLinkItem(
+  val url: String,
+  val buttonText: String,
 )
 
 @ObjCEnum
@@ -52,8 +55,7 @@ private fun PublicImportantMessage.toItem() = PublicImportantMessageItem(
     PublicImportantMessage.Severity.Warning -> PublicImportantMessageSeverity.WARNING
     PublicImportantMessage.Severity.Error -> PublicImportantMessageSeverity.ERROR
   },
-  linkUrl = link?.url,
-  linkButtonText = link?.buttonText,
+  link = link?.let { PublicImportantMessageLinkItem(url = it.url, buttonText = it.buttonText) },
 )
 
 @HiddenFromObjC
