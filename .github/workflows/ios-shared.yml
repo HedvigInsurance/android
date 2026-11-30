@@ -35,8 +35,8 @@ jobs:
           lokalise-token: ${{ secrets.LOKALISE_TOKEN }}
       - name: Tests on the iOS simulator
         run: ./gradlew iosSimulatorArm64Test checkUmbrellaClasspath
-      - name: Link the release device framework
-        run: ./gradlew :umbrella:linkReleaseFrameworkIosArm64
+      - name: Link the release device framework and check the types it exports
+        run: ./gradlew :umbrella:linkReleaseFrameworkIosArm64 :umbrella:checkUmbrellaFrameworkTypes
       - name: Check the device framework size
         run: |
           BIN=app/umbrella/build/bin/iosArm64/releaseFramework/HedvigShared.framework/HedvigShared

@@ -1,4 +1,5 @@
 import com.hedvig.android.registerUmbrellaClasspathGuard
+import com.hedvig.android.registerUmbrellaFrameworkTypesGuard
 import org.gradle.api.internal.catalog.DelegatingProjectDependency
 import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 
@@ -71,3 +72,4 @@ kotlin {
 }
 
 registerUmbrellaClasspathGuard()
+registerUmbrellaFrameworkTypesGuard(kotlin.iosArm64().binaries.getFramework("RELEASE"))
