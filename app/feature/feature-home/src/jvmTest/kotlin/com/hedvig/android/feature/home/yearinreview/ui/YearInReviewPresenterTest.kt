@@ -6,6 +6,7 @@ import arrow.core.left
 import arrow.core.right
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import com.apollographql.cache.normalized.FetchPolicy
 import com.hedvig.android.core.common.ErrorMessage
@@ -132,6 +133,48 @@ internal class YearInReviewPresenterTest {
         val indexes = cancelAndConsumeRemainingEvents()
           .mapNotNull { ((it as? Event.Item)?.value as? YearInReviewUiState.Content)?.currentIndex }
         assertThat(indexes.all { it == 0 }).isTrue()
+      }
+  }
+
+  @Test
+  fun `a story timer waits while the screen is hidden and carries on once it is shown again`() = runTest {
+    YearInReviewPresenter(FakeGetYearInReviewUseCase(YearInReview(stories).right()), enabledFeatureManager)
+      .test(YearInReviewUiState.Loading) {
+        awaitContent()
+        sendEvent(YearInReviewEvent.Resume)
+        sendEvent(YearInReviewEvent.SetVisible(false))
+        testScheduler.advanceTimeBy(1.hours)
+
+        val hidden = cancelAndConsumeRemainingEvents()
+          .mapNotNull { (it as? Event.Item)?.value as? YearInReviewUiState.Content }
+        assertThat(hidden.all { it.currentIndex == 0 }).isTrue()
+      }
+    YearInReviewPresenter(FakeGetYearInReviewUseCase(YearInReview(stories).right()), enabledFeatureManager)
+      .test(YearInReviewUiState.Loading) {
+        awaitContent()
+        sendEvent(YearInReviewEvent.Resume)
+        sendEvent(YearInReviewEvent.SetVisible(false))
+        sendEvent(YearInReviewEvent.SetVisible(true))
+
+        assertThat(awaitContent { it.currentIndex == 1 }.isPaused).isFalse()
+        cancelAndIgnoreRemainingEvents()
+      }
+  }
+
+  @Test
+  fun `showing the screen again keeps a story paused while the member still holds it`() = runTest {
+    YearInReviewPresenter(FakeGetYearInReviewUseCase(YearInReview(stories).right()), enabledFeatureManager)
+      .test(YearInReviewUiState.Loading) {
+        awaitContent()
+        sendEvent(YearInReviewEvent.Resume)
+        sendEvent(YearInReviewEvent.Pause)
+        sendEvent(YearInReviewEvent.SetVisible(false))
+        sendEvent(YearInReviewEvent.SetVisible(true))
+        testScheduler.advanceTimeBy(1.hours)
+
+        val items = cancelAndConsumeRemainingEvents()
+          .mapNotNull { (it as? Event.Item)?.value as? YearInReviewUiState.Content }
+        assertThat(items.all { it.currentIndex == 0 }).isTrue()
       }
   }
 }

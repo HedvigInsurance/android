@@ -64,6 +64,7 @@ import androidx.compose.ui.tooling.preview.datasource.CollectionPreviewParameter
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
@@ -107,6 +108,10 @@ internal fun YearInReviewDestination(
   close: () -> Unit,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  LifecycleStartEffect(viewModel) {
+    viewModel.emit(YearInReviewEvent.SetVisible(true))
+    onStopOrDispose { viewModel.emit(YearInReviewEvent.SetVisible(false)) }
+  }
   YearInReviewScreen(
     uiState = uiState,
     imageLoader = imageLoader,

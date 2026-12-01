@@ -38,6 +38,8 @@ internal class YearInReviewPresenter(
     var progress by remember { mutableFloatStateOf((lastState as? YearInReviewUiState.Content)?.progress ?: 0f) }
     // Starts paused; the screen resumes once it can show the stories.
     var isPaused by remember { mutableStateOf(true) }
+    // Separate from isPaused, so coming back to the screen does not end a long press the member is still holding.
+    var isVisible by remember { mutableStateOf(true) }
     // Bumped to restart the current story's timer when the index itself does not change.
     var restartCount by remember { mutableIntStateOf(0) }
     var storyDuration by remember { mutableStateOf(StoryDuration) }
@@ -70,6 +72,10 @@ internal class YearInReviewPresenter(
 
         YearInReviewEvent.Resume -> {
           isPaused = false
+        }
+
+        is YearInReviewEvent.SetVisible -> {
+          isVisible = event.isVisible
         }
 
         is YearInReviewEvent.GoTo -> {
@@ -105,8 +111,9 @@ internal class YearInReviewPresenter(
     }
 
     val loadedStories = stories
-    LaunchedEffect(loadedStories, currentIndex, isPaused, restartCount, storyDuration) {
-      if (loadedStories == null || isPaused) return@LaunchedEffect
+    val isHeld = isPaused || !isVisible
+    LaunchedEffect(loadedStories, currentIndex, isHeld, restartCount, storyDuration) {
+      if (loadedStories == null || isHeld) return@LaunchedEffect
       // An infinite duration leaves each story up until the member moves on.
       if (storyDuration.isInfinite()) return@LaunchedEffect
       val stepDuration = storyDuration / ProgressSteps
@@ -131,7 +138,7 @@ internal class YearInReviewPresenter(
         stories = loadedStories,
         currentIndex = currentIndex,
         progress = progress,
-        isPaused = isPaused,
+        isPaused = isHeld,
       )
 
       hasError -> YearInReviewUiState.Failure
@@ -149,6 +156,9 @@ internal sealed interface YearInReviewEvent {
   data object Pause : YearInReviewEvent
 
   data object Resume : YearInReviewEvent
+
+  /** Whether the screen is in front of the member. The timer only runs while it is. */
+  data class SetVisible(val isVisible: Boolean) : YearInReviewEvent
 
   data object Retry : YearInReviewEvent
 
