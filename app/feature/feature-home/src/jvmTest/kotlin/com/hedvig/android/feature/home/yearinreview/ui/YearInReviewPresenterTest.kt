@@ -177,6 +177,16 @@ internal class YearInReviewPresenterTest {
         assertThat(items.all { it.currentIndex == 0 }).isTrue()
       }
   }
+
+  @Test
+  fun `a presenter restarted with stories already showing carries on without being resumed`() = runTest {
+    val lastState = YearInReviewUiState.Content(stories, currentIndex = 0, progress = 0.5f, isPaused = false)
+    YearInReviewPresenter(FakeGetYearInReviewUseCase(YearInReview(stories).right()), enabledFeatureManager)
+      .test(lastState) {
+        assertThat(awaitContent { it.currentIndex == 1 }.progress).isEqualTo(0f)
+        cancelAndIgnoreRemainingEvents()
+      }
+  }
 }
 
 private suspend fun MoleculePresenterTestContext<YearInReviewEvent, YearInReviewUiState>.awaitContent(

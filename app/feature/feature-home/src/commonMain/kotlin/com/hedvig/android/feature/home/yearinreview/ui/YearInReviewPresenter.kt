@@ -36,8 +36,9 @@ internal class YearInReviewPresenter(
     var hasError by remember { mutableStateOf(false) }
     var currentIndex by remember { mutableIntStateOf((lastState as? YearInReviewUiState.Content)?.currentIndex ?: 0) }
     var progress by remember { mutableFloatStateOf((lastState as? YearInReviewUiState.Content)?.progress ?: 0f) }
-    // Starts paused; the screen resumes once it can show the stories.
-    var isPaused by remember { mutableStateOf(true) }
+    // A first start is paused until the screen can show the stories. A restart that already has them carries on,
+    // since the screen showing them does not ask to resume again.
+    var isPaused by remember { mutableStateOf(lastState !is YearInReviewUiState.Content) }
     // Separate from isPaused, so coming back to the screen does not end a long press the member is still holding.
     var isVisible by remember { mutableStateOf(true) }
     // Bumped to restart the current story's timer when the index itself does not change.
