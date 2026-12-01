@@ -110,10 +110,6 @@ internal fun YearInReviewDestination(
   close: () -> Unit,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  LifecycleStartEffect(viewModel) {
-    viewModel.emit(YearInReviewEvent.SetVisible(true))
-    onStopOrDispose { viewModel.emit(YearInReviewEvent.SetVisible(false)) }
-  }
   YearInReviewScreen(
     uiState = uiState,
     imageLoader = imageLoader,
@@ -162,7 +158,10 @@ private fun YearInReviewScreen(
         if (!imagesLoaded) {
           StoriesLoading()
         } else {
-          LaunchedEffect(Unit) { onEvent(YearInReviewEvent.Resume) }
+          LifecycleStartEffect(Unit) {
+            onEvent(YearInReviewEvent.Resume)
+            onStopOrDispose { onEvent(YearInReviewEvent.Pause) }
+          }
           val isScreenReaderOn = rememberIsScreenReaderOn()
           val storyDuration = rememberStoryDuration(isScreenReaderOn)
           LaunchedEffect(storyDuration) { onEvent(YearInReviewEvent.SetStoryDuration(storyDuration)) }

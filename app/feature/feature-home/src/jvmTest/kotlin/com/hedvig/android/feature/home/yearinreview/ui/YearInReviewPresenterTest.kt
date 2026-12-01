@@ -137,24 +137,24 @@ internal class YearInReviewPresenterTest {
   }
 
   @Test
-  fun `a story timer waits while the screen is hidden and carries on once it is shown again`() = runTest {
+  fun `a paused story holds its timer and carries on once resumed`() = runTest {
     YearInReviewPresenter(FakeGetYearInReviewUseCase(YearInReview(stories).right()), enabledFeatureManager)
       .test(YearInReviewUiState.Loading) {
         awaitContent()
         sendEvent(YearInReviewEvent.Resume)
-        sendEvent(YearInReviewEvent.SetVisible(false))
+        sendEvent(YearInReviewEvent.Pause)
         testScheduler.advanceTimeBy(1.hours)
 
-        val hidden = cancelAndConsumeRemainingEvents()
+        val paused = cancelAndConsumeRemainingEvents()
           .mapNotNull { (it as? Event.Item)?.value as? YearInReviewUiState.Content }
-        assertThat(hidden.all { it.currentIndex == 0 }).isTrue()
+        assertThat(paused.all { it.currentIndex == 0 }).isTrue()
       }
     YearInReviewPresenter(FakeGetYearInReviewUseCase(YearInReview(stories).right()), enabledFeatureManager)
       .test(YearInReviewUiState.Loading) {
         awaitContent()
         sendEvent(YearInReviewEvent.Resume)
-        sendEvent(YearInReviewEvent.SetVisible(false))
-        sendEvent(YearInReviewEvent.SetVisible(true))
+        sendEvent(YearInReviewEvent.Pause)
+        sendEvent(YearInReviewEvent.Resume)
 
         assertThat(awaitContent { it.currentIndex == 1 }.isPaused).isFalse()
         cancelAndIgnoreRemainingEvents()
@@ -162,28 +162,18 @@ internal class YearInReviewPresenterTest {
   }
 
   @Test
-  fun `showing the screen again keeps a story paused while the member still holds it`() = runTest {
-    YearInReviewPresenter(FakeGetYearInReviewUseCase(YearInReview(stories).right()), enabledFeatureManager)
-      .test(YearInReviewUiState.Loading) {
-        awaitContent()
-        sendEvent(YearInReviewEvent.Resume)
-        sendEvent(YearInReviewEvent.Pause)
-        sendEvent(YearInReviewEvent.SetVisible(false))
-        sendEvent(YearInReviewEvent.SetVisible(true))
-        testScheduler.advanceTimeBy(1.hours)
-
-        val items = cancelAndConsumeRemainingEvents()
-          .mapNotNull { (it as? Event.Item)?.value as? YearInReviewUiState.Content }
-        assertThat(items.all { it.currentIndex == 0 }).isTrue()
-      }
-  }
-
-  @Test
-  fun `a presenter restarted with stories already showing carries on without being resumed`() = runTest {
-    val lastState = YearInReviewUiState.Content(stories, currentIndex = 0, progress = 0.5f, isPaused = false)
-    YearInReviewPresenter(FakeGetYearInReviewUseCase(YearInReview(stories).right()), enabledFeatureManager)
+  fun `a restarted presenter keeps its story and progress and carries on once resumed`() = runTest {
+    val lastState = YearInReviewUiState.Content(stories, currentIndex = 1, progress = 0.5f, isPaused = false)
+    val getYearInReviewUseCase = FakeGetYearInReviewUseCase(YearInReview(stories).right())
+    YearInReviewPresenter(getYearInReviewUseCase, enabledFeatureManager)
       .test(lastState) {
-        assertThat(awaitContent { it.currentIndex == 1 }.progress).isEqualTo(0f)
+        val restarted = awaitContent()
+        assertThat(restarted.currentIndex).isEqualTo(1)
+        assertThat(restarted.progress).isEqualTo(0.5f)
+        sendEvent(YearInReviewEvent.Resume)
+
+        awaitContent { it.currentIndex == 2 }
+        assertThat(getYearInReviewUseCase.invocations).isEqualTo(0)
         cancelAndIgnoreRemainingEvents()
       }
   }
