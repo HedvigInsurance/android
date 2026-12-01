@@ -10,6 +10,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -295,6 +296,22 @@ private fun StoriesContent(
       Modifier
         .weight(1f)
         .fillMaxWidth()
+        .pointerInput(Unit) {
+          // Consuming the drag cancels the tap gesture below, so a swipe never also counts as a tap.
+          var dragDistance = 0f
+          detectHorizontalDragGestures(
+            onDragStart = { dragDistance = 0f },
+            onDragEnd = {
+              when {
+                dragDistance < 0f -> onEvent(YearInReviewEvent.Next)
+                dragDistance > 0f -> onEvent(YearInReviewEvent.Previous)
+              }
+            },
+          ) { change, dragAmount ->
+            change.consume()
+            dragDistance += dragAmount
+          }
+        }
         .pointerInput(Unit) {
           detectTapGestures(
             onPress = {
