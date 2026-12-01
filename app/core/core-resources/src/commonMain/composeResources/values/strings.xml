@@ -21,7 +21,7 @@
     <item quantity="other">Submitted values</item>
   </plurals>
   <string name="A11Y_VIEW_DETAILS">View details</string>
-  <string name="A11Y_YEAR_IN_REVIEW_ICON_DESCRIPTION">Year in review</string>
+  <string name="A11Y_YEAR_IN_REVIEW_STORY_POSITION">Story %1$d of %2$d</string>
   <string name="ADDON_ADDED_COVERAGE">Added</string>
   <string name="ADDON_ADD_COVERAGE">Add coverage</string>
   <string name="ADDON_BADGE">Popular</string>
@@ -1124,7 +1124,7 @@
   <string name="TERMINATION_FLOW_CONFIRMATION">Your insurance will be cancelled directly</string>
   <string name="TERMINATION_FLOW_CONFIRMATION_SUBTITLE_DELETION">Your insurance will be cancelled before the activation date</string>
   <string name="TERMINATION_FLOW_CONFIRMATION_SUBTITLE_TERMINATION">Your insurance will be cancelled on %1$s</string>
-  <string name="TERMINATION_FLOW_CONFIRMATION_SUBTITLE_TODAY">Your insurance ends today, %1$s.</string>
+  <string name="TERMINATION_FLOW_CONFIRMATION_SUBTITLE_TODAY">Your insurance ends today, \n%1$s.</string>
   <string name="TERMINATION_FLOW_CONFIRM_BUTTON">Yes, cancel</string>
   <string name="TERMINATION_FLOW_CONFIRM_INFORMATION">Confirm your information</string>
   <string name="TERMINATION_FLOW_CONTINUE_CANCELLING">No thanks, continue</string>
@@ -1151,6 +1151,7 @@
   <string name="TERMINATION_FLOW_WITHDRAWAL_CHANGE_EMAIL_TITLE">Do you want to change email?</string>
   <string name="TERMINATION_FLOW_WITHDRAWAL_CONFIRMATION_SENT_TO">The confirmation is sent to</string>
   <string name="TERMINATION_FLOW_WITHDRAWAL_CONFIRM_BUTTON">Yes, withdraw insurance</string>
+  <string name="TERMINATION_FLOW_WITHDRAWAL_EMAIL_LABEL">Confirmation will be sent to</string>
   <string name="TERMINATION_FLOW_WITHDRAWAL_SUCCESS_TITLE">Your insurance is cancelled</string>
   <string name="TERMINATION_FLOW_WITHDRAWAL_TITLE">Withdraw insurance</string>
   <string name="TERMINATION_KEEP_INSURANCE_BUTTON">Keep insurance</string>

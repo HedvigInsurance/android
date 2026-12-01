@@ -90,6 +90,7 @@ import com.hedvig.android.design.system.hedvig.rememberPreviewImageLoader
 import com.hedvig.android.feature.home.yearinreview.data.YearInReviewAction
 import com.hedvig.android.feature.home.yearinreview.data.YearInReviewMedia
 import com.hedvig.android.feature.home.yearinreview.data.YearInReviewStory
+import hedvig.resources.A11Y_YEAR_IN_REVIEW_STORY_POSITION
 import hedvig.resources.Res
 import hedvig.resources.general_close_button
 import kotlin.time.Duration
@@ -374,6 +375,7 @@ private fun StoryProgressBar(
         index == currentIndex -> animatedProgress
         else -> 0f
       }
+      val storyPosition = stringResource(Res.string.A11Y_YEAR_IN_REVIEW_STORY_POSITION, index + 1, storyCount)
       Box(
         Modifier
           .weight(1f)
@@ -381,7 +383,7 @@ private fun StoryProgressBar(
           // Each segment is a button for screen readers, the way they move between stories, while touch moves
           // by tapping the sides of the story.
           .clearAndSetSemantics {
-            contentDescription = "${index + 1}"
+            contentDescription = storyPosition
             role = Role.Button
             selected = index == currentIndex
             onClick {
