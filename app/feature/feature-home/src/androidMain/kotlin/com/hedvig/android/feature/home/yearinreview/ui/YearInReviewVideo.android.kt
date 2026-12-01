@@ -5,6 +5,7 @@ import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -12,7 +13,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -47,7 +47,7 @@ internal actual fun YearInReviewVideo(url: String, isPaused: Boolean, modifier: 
       player.release()
     }
   }
-  val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+  val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
   val shouldPlay = !isPaused && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
   LaunchedEffect(player, shouldPlay) {
     player.playWhenReady = shouldPlay
