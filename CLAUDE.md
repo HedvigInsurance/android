@@ -863,13 +863,23 @@ Every feature module except `feature-impersonation` is KMP with its code in `com
 ## Reads for the iOS app
 
 The iOS app calls shared Kotlin through `:umbrella`. A feature that serves iOS writes a `FooService` class of plain
-`@NativeCoroutines suspend fun x() = iosReadOrThrow { ... }` reads, contributes an `AppScope` component exposing it,
+`@NativeCoroutines suspend fun x() = iosReadOrThrow("x") { ... }` reads, contributes an `AppScope` component exposing it,
 adds an extension `IosGraphHolder.fooService()` that returns it via `component<...>()`, and adds its module to
 `projectsToExport` in `app/umbrella/build.gradle.kts`. Name the class for what it serves, never `...Reads` or
 `...Client`: the client is the iOS app's `FooClientOctopus`, which wraps the service behind the feature's client
 protocol. A read made before login injects `@PublicApolloClient ApolloClient`. The iOS Apollo clients keep no
 normalized cache, so `watch`, `safeWatch` and `apolloStore` are not available there. The worked example is the
 `IosGraphHolder` KDoc in `:ios-data-bridge`.
+
+- **Logging.** `iosReadOrThrow` takes the read's name, and every line it logs carries it. The Apollo logging
+  interceptor logs GraphQL errors at ERROR (except UNAUTHENTICATED) and exceptions at WARN, so `iosReadOrThrow` adds no
+  line for a raised `ApolloOperationError`, a value wrapping one, or a thrown `ApolloException`. It logs the rest:
+  UNAUTHENTICATED and a `MemberFacingErrorMessage` at INFO, any other `ErrorMessage`, raised value or throw at ERROR.
+  Its lines name classes, never a message. A bare `ErrorMessage` built from an Apollo failure is logged twice. Do not
+  log a failed read again in the read.
+- **Tests.** Test in `commonTest`, so the test runs on the JVM and on iOS. `logcat` fails a test with no logger
+  installed and `TestLogcatLoggingRule` is JVM-only, so call `TestLogging.install()` from `@BeforeTest` and
+  `TestLogging.uninstall()` from `@AfterTest` (`:logging-test`). Pass it a `LogcatLogger` to assert on what was logged.
 
 ### Export a module or annotate a type
 
