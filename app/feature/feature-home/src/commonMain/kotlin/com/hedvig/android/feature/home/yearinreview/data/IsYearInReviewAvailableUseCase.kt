@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.flowOf
 
 /** Whether the member has a year in review to open from the home screen. */
 internal interface IsYearInReviewAvailableUseCase {
-  /** With [forceNetworkFetch] it asks the network first, falling back to the cache when that fails. */
   fun invoke(forceNetworkFetch: Boolean): Flow<Boolean>
 }
 
