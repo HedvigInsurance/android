@@ -72,7 +72,9 @@ internal class HomePresenter(
     var crossSellToolTipShownEpochDay by remember { mutableStateOf<Long?>(null) }
     val alreadySeenImportantMessages: List<String>
       by seenImportantMessagesStorage.seenMessages.collectAsState()
-    val isYearInReviewAvailable by remember { isYearInReviewAvailableUseCase.invoke() }.collectAsState(false)
+    val isYearInReviewAvailable by remember(loadIteration) {
+      isYearInReviewAvailableUseCase.invoke(forceNetworkFetch = loadIteration != 0)
+    }.collectAsState(false)
 
     CollectEvents { homeEvent: HomeEvent ->
       when (homeEvent) {
