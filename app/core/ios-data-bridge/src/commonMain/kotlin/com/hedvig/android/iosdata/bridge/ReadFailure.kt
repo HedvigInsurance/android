@@ -5,6 +5,7 @@ package com.hedvig.android.iosdata.bridge
 import arrow.core.getOrElse
 import arrow.core.raise.Raise
 import arrow.core.raise.either
+import com.apollographql.apollo.exception.ApolloException
 import com.apollographql.apollo.exception.ApolloNetworkException
 import com.hedvig.android.apollo.ApolloOperationError
 import com.hedvig.android.apollo.WrapsApolloOperationError
@@ -42,44 +43,57 @@ enum class ReadFailureKind {
 }
 
 /**
- * Runs a read for the iOS app. A failure [block] raises (an [ApolloOperationError], an [ErrorMessage], or anything
- * else) or throws is thrown as a [ReadFailure]; a cancellation passes through unchanged. An [ErrorMessage] made from an
- * [ApolloOperationError] fails the way that error would. A [MemberFacingErrorMessage] fails as OTHER and hands its
- * text to Swift in [ReadFailure.memberFacingMessage]; the message of any other [ErrorMessage] stays in Kotlin.
+ * Runs the read [name] for the iOS app. A failure [block] raises (an [ApolloOperationError], an [ErrorMessage], or
+ * anything else) or throws is thrown as a [ReadFailure]; a cancellation passes through unchanged. An [ErrorMessage] made
+ * from an [ApolloOperationError] fails the way that error would. A [MemberFacingErrorMessage] fails as OTHER and hands
+ * its text to Swift in [ReadFailure.memberFacingMessage]; the message of any other [ErrorMessage] stays in Kotlin.
+ *
+ * A failure is logged here only when the Apollo logging interceptor did not log it: UNAUTHENTICATED and a
+ * [MemberFacingErrorMessage] at INFO, any other raised value and a throw that is not an [ApolloException] at ERROR. A
+ * line names [name] and classes only, never a message, since one can quote what the member sent or was shown.
  */
 @HiddenFromObjC
-suspend fun <T> iosReadOrThrow(block: suspend Raise<Any>.() -> T): T = try {
-  either { block() }.getOrElse { throw readFailureOf(it) }
+suspend fun <T> iosReadOrThrow(name: String, block: suspend Raise<Any>.() -> T): T = try {
+  either { block() }.getOrElse { throw readFailureOf(name, it) }
 } catch (e: CancellationException) {
   throw e
 } catch (e: ReadFailure) {
   throw e
 } catch (e: Throwable) {
+  if (e !is ApolloException) {
+    logcat(LogPriority.ERROR) { "iOS read $name threw ${e::class.simpleName}" }
+  }
   throw ReadFailure(kindOf(e), e)
 }
 
-private fun readFailureOf(error: Any): ReadFailure = when (error) {
+private fun readFailureOf(name: String, error: Any): ReadFailure = when (error) {
   is ApolloOperationError -> {
-    ReadFailure(
-      if (error.containsUnauthenticatedError) ReadFailureKind.UNAUTHENTICATED else kindOf(error.throwable),
-      error.throwable,
-    )
+    if (error.containsUnauthenticatedError) {
+      logcat(LogPriority.INFO) { "iOS read $name was unauthenticated" }
+      ReadFailure(ReadFailureKind.UNAUTHENTICATED, error.throwable)
+    } else {
+      ReadFailure(kindOf(error.throwable), error.throwable)
+    }
   }
 
   is WrapsApolloOperationError -> {
-    readFailureOf(error.apolloOperationError)
+    readFailureOf(name, error.apolloOperationError)
   }
 
   is MemberFacingErrorMessage -> {
+    logcat(LogPriority.INFO) { "iOS read $name raised a MemberFacingErrorMessage" }
     ReadFailure(ReadFailureKind.OTHER, memberFacingMessage = error.message)
   }
 
   is ErrorMessage -> {
+    logcat(LogPriority.ERROR) {
+      "iOS read $name raised an ErrorMessage" + error.throwable?.let { " from ${it::class.simpleName}" }.orEmpty()
+    }
     ReadFailure(kindOf(error.throwable), error.throwable)
   }
 
   else -> {
-    logcat(LogPriority.WARN) { "An iOS read raised an unexpected ${error::class.simpleName}" }
+    logcat(LogPriority.ERROR) { "iOS read $name raised ${error::class.simpleName}" }
     ReadFailure(ReadFailureKind.OTHER)
   }
 }

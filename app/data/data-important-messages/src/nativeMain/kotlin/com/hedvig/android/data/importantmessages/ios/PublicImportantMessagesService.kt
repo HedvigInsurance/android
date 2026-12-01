@@ -23,7 +23,7 @@ class PublicImportantMessagesService internal constructor(
 ) {
   /** The active messages in the app's language, in the order the backend sends them, which is most severe first. */
   @NativeCoroutines
-  suspend fun messages(): List<PublicImportantMessageItem> = iosReadOrThrow {
+  suspend fun messages(): List<PublicImportantMessageItem> = iosReadOrThrow("publicImportantMessages") {
     getPublicImportantMessages.invoke().bind().map { it.toItem() }
   }
 }

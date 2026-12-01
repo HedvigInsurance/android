@@ -68,7 +68,7 @@ import platform.Foundation.runUntilDate
 @Inject
 class ExampleService(private val apolloClient: ApolloClient) {
   @NativeCoroutines
-  suspend fun memberId(): String = iosReadOrThrow {
+  suspend fun memberId(): String = iosReadOrThrow("memberId") {
     apolloClient.query(PayingMemberPhoneNumberQuery()).safeExecute().bind().currentMember.id
   }
 }

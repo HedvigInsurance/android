@@ -17,7 +17,7 @@ import kotlin.native.HiddenFromObjC
  * @Inject
  * class ForeverService(private val apolloClient: ApolloClient) {
  *   @NativeCoroutines
- *   suspend fun referrals(): ForeverInfo = iosReadOrThrow {
+ *   suspend fun referrals(): ForeverInfo = iosReadOrThrow("referrals") {
  *     apolloClient.query(FullReferralsQuery()).safeExecute().bind().toForeverInfo()
  *   }
  * }

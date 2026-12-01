@@ -16,6 +16,7 @@ kotlin {
       implementation(projects.apolloCore)
       implementation(libs.coroutines.test)
       implementation(libs.kotlin.test)
+      implementation(projects.loggingTest)
     }
   }
 }
