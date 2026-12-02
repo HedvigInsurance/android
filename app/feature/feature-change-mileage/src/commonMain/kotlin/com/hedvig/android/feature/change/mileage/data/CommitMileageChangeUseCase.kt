@@ -36,15 +36,3 @@ internal class CommitMileageChangeUseCaseImpl(
     }
   }
 }
-
-// Always succeeds. To use it instead of the backend, uncomment it and move the @ContributesBinding here from
-// CommitMileageChangeUseCaseImpl.
-//
-// @ContributesBinding(AppScope::class)
-// @Inject
-// internal class FakeCommitMileageChangeUseCase : CommitMileageChangeUseCase {
-//   override suspend fun invoke(quoteId: String): Either<ErrorMessage, Unit> {
-//     delay(1.seconds)
-//     return Unit.right()
-//   }
-// }
