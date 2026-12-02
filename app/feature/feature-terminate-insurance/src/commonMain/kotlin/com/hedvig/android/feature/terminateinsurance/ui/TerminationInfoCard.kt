@@ -25,6 +25,7 @@ import com.hedvig.android.design.system.hedvig.icon.Lock
 import hedvig.resources.Res
 import hedvig.resources.TERMINATION_FLOW_DATE_FIELD_PLACEHOLDER
 import hedvig.resources.TERMINATION_FLOW_DATE_FIELD_TEXT
+import hedvig.resources.TERMINATION_FLOW_WITHDRAWAL_EMAIL_LABEL
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
@@ -73,13 +74,16 @@ internal fun TerminationInfoCardDate(
 }
 
 @Composable
-internal fun TerminationInfoCardConfirmationEmail(email: String, modifier: Modifier = Modifier) {
+internal fun TerminationInfoCardConfirmationEmail(
+  email: String,
+  onClick: (() -> Unit)?,
+  modifier: Modifier = Modifier,
+) {
   TerminationInfoCardField(
-    // TODO: Add "Confirmation will be sent to" / "Bekräftelsen skickas till" to Lokalise
-    label = "Confirmation will be sent to",
+    label = stringResource(Res.string.TERMINATION_FLOW_WITHDRAWAL_EMAIL_LABEL),
     value = email,
     isPlaceholder = false,
-    onClick = null,
+    onClick = onClick,
     isLocked = true,
     modifier = modifier,
   )
@@ -179,7 +183,7 @@ private fun PreviewTerminationInfoCardDateNotLocked() {
 private fun PreviewTerminationInfoCardConfirmationEmail() {
   HedvigTheme {
     Surface(color = HedvigTheme.colorScheme.backgroundPrimary) {
-      TerminationInfoCardConfirmationEmail("member@example.com")
+      TerminationInfoCardConfirmationEmail("member@example.com", {})
     }
   }
 }

@@ -372,7 +372,7 @@ the millis with a `LocalDate` API is in `docs/plans/2026-11-06-date-picker-local
 
 ### Logging
 
-All logging in the app goes through a single KMP entrypoint: the `logcat` function in `:logging-public`. **Never call Timber, `android.util.Log`, or `println` directly** — Timber is installed only as a set of trees (Crashlytics, Datadog breadcrumbs, debug `DebugTree`) at startup; `logcat` fans out to them on Android and to `NSLog` on iOS.
+All logging in the app goes through a single KMP entrypoint: the `logcat` function in `:logging-public`. **Never call Timber, `android.util.Log`, or `println` directly** — Timber is installed only as a set of trees (Crashlytics, Datadog breadcrumbs, debug `DebugTree`) at startup; `logcat` fans out to them on Android, and on iOS goes to the sink the iOS app installs with `IosLogcatLogger.install(sink, minimumPriority)` (to `NSLog` until one is installed).
 
 **Setup:** add `implementation(projects.loggingPublic)` to the module's `build.gradle.kts`, then:
 
@@ -676,13 +676,14 @@ other.
 ## CI/CD
 
 GitHub Actions workflows (in `.github/workflows/`):
-- **pr.yml** - PR checks (lint, test, build)
+- **pr.yml** - PR checks (lint, test, build, the iOS source sets compiled to klibs on Linux)
 - **staging.yml** - Staging builds
 - **upload-to-play-store.yml** - Production releases
 - **graphql-schema.yml** - Schema updates
 - **strings.yml** - Translation updates
 - **unused-resources.yml** - Resource cleanup checks
-- **umbrella.yml** - Publishes the iOS umbrella framework on weeknights, or on manual trigger
+- **umbrella.yml** - Publishes the iOS umbrella framework on weeknights, or on manual trigger, after ios-shared.yml passes (a manual run can skip it with `skip_ios_shared`)
+- **ios-shared.yml** - Daily on macOS: iOS simulator tests of every iOS module, the release device framework link and its checks
 
 ## Important Files
 
@@ -858,6 +859,35 @@ Every feature module except `feature-impersonation` is KMP with its code in `com
 **JVM graph tests.** `:app-desktop` `jvmTest` catches what the Android build cannot: `DesktopGraphTest` builds every ViewModel and factory from the real desktop graph, so a missing JVM binding fails there, and `DesktopEntryProviderTest` checks that `hedvigEntryProvider` registers every serializable key exactly once. Most modules with JVM bindings also have a `Jvm<Name>BindingsTest` or `Jvm<Name>GraphTest` building a small graph from their JVM contributions.
 
 **Build rule.** A `feature-*` module must not depend on `:app-shell`; `configureFeatureModuleGuidelines()` in `hedvig.gradle.plugin` fails the build. Take a `navigateToX` lambda in the entries function instead.
+
+## Reads for the iOS app
+
+The iOS app calls shared Kotlin through `:umbrella`. A feature that serves iOS writes a `FooService` class of plain
+`@NativeCoroutines suspend fun x() = iosReadOrThrow { ... }` reads, contributes an `AppScope` component exposing it,
+adds an extension `IosGraphHolder.fooService()` that returns it via `component<...>()`, and adds its module to
+`projectsToExport` in `app/umbrella/build.gradle.kts`. Name the class for what it serves, never `...Reads` or
+`...Client`: the client is the iOS app's `FooClientOctopus`, which wraps the service behind the feature's client
+protocol. A read made before login injects `@PublicApolloClient ApolloClient`. The iOS Apollo clients keep no
+normalized cache, so `watch`, `safeWatch` and `apolloStore` are not available there. The worked example is the
+`IosGraphHolder` KDoc in `:ios-data-bridge`.
+
+### Export a module or annotate a type
+
+A type does not need its module exported to be usable from Swift. Kotlin adds every type that an exported API mentions
+in a signature to the framework header, wherever it lives. The only difference is the name: a type from a module that is
+not exported gets the module name as a prefix (`Core_datastore_publicDeviceIdFetcher`). Two ways to give it a clean name:
+
+- **Export the module** (`projectsToExport`). Its whole public API goes into the header, the linker keeps all of it and
+  everything it reaches, and all of it becomes callable from Swift. Right for a module whose purpose is to serve iOS,
+  such as one holding reads.
+- **Annotate the type** with `@ObjCName(name = "HedvigSharedX", swiftName = "X", exact = true)`. Only that type comes
+  in. Right for the odd type Swift has to name or implement from a module that otherwise has nothing for iOS
+  (`Flavor`, `DeviceIdFetcher`, `AccessTokenFetcher`). The `HedvigShared` prefix on the Objective-C name avoids clashes,
+  since Objective-C has no namespaces.
+
+Decide by what the module's public API reaches, not by its size: exporting `network-clients` cost about 2.9 MB because it
+reaches Apollo, Arrow and Okio, while a small leaf module costs close to nothing. When unsure, measure the shipped
+framework both ways. The budget is 20 MB, so prefer whichever reads better unless the export is expensive.
 
 ## Debugging
 

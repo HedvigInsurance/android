@@ -12,6 +12,7 @@ import assertk.assertions.isNull
 import com.hedvig.android.core.common.ErrorMessage
 import com.hedvig.android.data.contract.ContractGroup.RENTAL
 import com.hedvig.android.feature.terminateinsurance.FakeContractWithdrawalRepository
+import com.hedvig.android.feature.terminateinsurance.FakeGetTerminationNotificationUseCase
 import com.hedvig.android.feature.terminateinsurance.TestBackstack
 import com.hedvig.android.feature.terminateinsurance.data.ContractWithdrawalData
 import com.hedvig.android.feature.terminateinsurance.data.TerminationAction
@@ -49,8 +50,11 @@ class TerminationWithdrawalPresenterTest {
 
   private fun flowBackstack() = TestBackstack(mutableListOf(StartingTestKey, TerminationWithdrawalKey(commonParams)))
 
-  private fun presenter(repository: FakeContractWithdrawalRepository, backstack: TestBackstack) =
-    TerminationWithdrawalPresenter(commonParams, repository, fixedClockAt(today), backstack)
+  private fun presenter(
+    repository: FakeContractWithdrawalRepository,
+    backstack: TestBackstack,
+    notificationUseCase: FakeGetTerminationNotificationUseCase = FakeGetTerminationNotificationUseCase(),
+  ) = TerminationWithdrawalPresenter(commonParams, repository, notificationUseCase, fixedClockAt(today), backstack)
 
   private fun repository(
     withdrawalData: Either<ErrorMessage, ContractWithdrawalData> = this.withdrawalData.right(),
@@ -70,6 +74,7 @@ class TerminationWithdrawalPresenterTest {
           action = endsToday,
           endDate = today,
           confirmationEmail = "member@example.com",
+          notificationMessage = null,
           submitError = null,
           isSubmitting = false,
         ),
@@ -92,6 +97,64 @@ class TerminationWithdrawalPresenterTest {
   }
 
   @Test
+  fun `the termination notification for the end date is shown with the content`() = runTest {
+    val notificationUseCase = FakeGetTerminationNotificationUseCase("Bundle discount ends".right())
+    presenter(repository(), flowBackstack(), notificationUseCase).test(TerminationWithdrawalUiState.Loading) {
+      testScheduler.advanceUntilIdle()
+      assertThat(notificationUseCase.requests).containsExactly("contractId" to today)
+      assertThat(expectMostRecentItem()).isInstanceOf<TerminationWithdrawalUiState.Content>().given {
+        assertThat(it.notificationMessage).isEqualTo("Bundle discount ends")
+      }
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun `a failed termination notification still shows the content without it`() = runTest {
+    val notificationUseCase = FakeGetTerminationNotificationUseCase(ErrorMessage().left())
+    presenter(repository(), flowBackstack(), notificationUseCase).test(TerminationWithdrawalUiState.Loading) {
+      testScheduler.advanceUntilIdle()
+      assertThat(expectMostRecentItem()).isInstanceOf<TerminationWithdrawalUiState.Content>().given {
+        assertThat(it.notificationMessage).isNull()
+      }
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun `a refresh picks up an email changed elsewhere without showing loading`() = runTest {
+    val repository = repository()
+    presenter(repository, flowBackstack()).test(TerminationWithdrawalUiState.Loading) {
+      testScheduler.advanceUntilIdle()
+      expectMostRecentItem()
+      repository.withdrawalData = withdrawalData.copy(confirmationEmail = "new@example.com").right()
+      sendEvent(TerminationWithdrawalEvent.Refresh)
+      testScheduler.advanceUntilIdle()
+      assertThat(repository.withdrawalRequests).containsExactly("contractId", "contractId")
+      assertThat(expectMostRecentItem()).isInstanceOf<TerminationWithdrawalUiState.Content>().given {
+        assertThat(it.confirmationEmail).isEqualTo("new@example.com")
+      }
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun `a failed refresh keeps the content already shown`() = runTest {
+    val repository = repository()
+    presenter(repository, flowBackstack()).test(TerminationWithdrawalUiState.Loading) {
+      testScheduler.advanceUntilIdle()
+      val loaded = expectMostRecentItem()
+      repository.withdrawalData = ErrorMessage().left()
+      sendEvent(TerminationWithdrawalEvent.Refresh)
+      testScheduler.advanceUntilIdle()
+      assertThat(repository.withdrawalRequests).containsExactly("contractId", "contractId")
+      assertThat(loaded).isInstanceOf<TerminationWithdrawalUiState.Content>()
+      assertThat(expectMostRecentItem()).isEqualTo(loaded)
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
   fun `a withdrawn contract replaces the flow with success carrying its end date`() = runTest {
     val repository = repository(withdrawResult = WithdrawalResult.Withdrawn.right())
     val backstack = flowBackstack()
@@ -101,6 +164,22 @@ class TerminationWithdrawalPresenterTest {
       testScheduler.advanceUntilIdle()
       assertThat(repository.withdrawRequests).containsExactly("contractId")
       assertThat(backstack.entries).containsExactly(StartingTestKey, WithdrawalSuccessKey(today))
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun `a contract that had not started yet replaces the flow with success without an end date`() = runTest {
+    val repository = repository(
+      withdrawalData = withdrawalData.copy(action = TerminationAction.DeleteInsurance(emptyList())).right(),
+      withdrawResult = WithdrawalResult.Withdrawn.right(),
+    )
+    val backstack = flowBackstack()
+    presenter(repository, backstack).test(TerminationWithdrawalUiState.Loading) {
+      testScheduler.advanceUntilIdle()
+      sendEvent(TerminationWithdrawalEvent.Submit)
+      testScheduler.advanceUntilIdle()
+      assertThat(backstack.entries).containsExactly(StartingTestKey, WithdrawalSuccessKey(endDate = null))
       cancelAndIgnoreRemainingEvents()
     }
   }
