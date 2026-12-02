@@ -23,7 +23,11 @@ interface HedvigDeepLinkContainer {
    */
   val contractWithoutContractId: List<String>
 
-  // A specific contract destination with a contractId. If none match, an empty screen is shown
+  /**
+   * A specific contract destination with a contractId. If none match, an empty screen is shown.
+   * The optional `destination` (`overview`, `coverage` or `documents`) picks the tab it opens on; a missing or unknown
+   * value opens `overview`.
+   */
   val contract: List<String>
 
   // No contractId, either a screen with a list or redirect further
@@ -131,7 +135,7 @@ internal class HedvigDeepLinkContainerImpl(
     "$baseDeepLinkDomain/contract"
   }
   override val contract: List<String> = baseDeepLinkDomains.map { baseDeepLinkDomain ->
-    "$baseDeepLinkDomain/contract?contractId={contractId}"
+    "$baseDeepLinkDomain/contract?contractId={contractId}&destination={destination}"
   }
   override val editCoInsuredWithoutContractId: List<String> = baseDeepLinkDomains.map { baseDeepLinkDomain ->
     "$baseDeepLinkDomain/edit-coinsured"
