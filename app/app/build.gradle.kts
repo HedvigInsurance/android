@@ -26,7 +26,7 @@ android {
     applicationId = "com.hedvig"
 
     versionCode = 43
-    versionName = "14.6.3"
+    versionName = "14.6.4"
   }
 
   androidResources {
@@ -158,6 +158,7 @@ dependencies {
   implementation(projects.apolloCore)
   implementation(projects.apolloNetworkCacheManager)
   implementation(projects.apolloOperationError)
+  implementation(projects.appShell)
   implementation(projects.authCorePublic)
   implementation(projects.composeUi)
   implementation(projects.coreAppReview)
@@ -178,6 +179,7 @@ dependencies {
   implementation(projects.dataConversations)
   implementation(projects.dataCrossSellAfterClaimClosed)
   implementation(projects.dataCrossSellAfterFlow)
+  implementation(projects.dataImportantMessages)
   implementation(projects.dataPayingMember)
   implementation(projects.dataProductVariantPublic)
   implementation(projects.dataSettingsDatastorePublic)
@@ -212,6 +214,7 @@ dependencies {
   implementation(projects.featureHelpCenterNavigation)
   implementation(projects.featureHome)
   implementation(projects.featureImageViewer)
+  implementation(projects.featureImportantMessages)
   implementation(projects.featureInsuranceCertificate)
   implementation(projects.featureInsurances)
   implementation(projects.featureLogin)
@@ -248,7 +251,6 @@ dependencies {
   implementation(projects.notificationBadgeDataPublic)
   implementation(projects.notificationCore)
   implementation(projects.notificationFirebase)
-  implementation(projects.shareddi)
   implementation(projects.theme)
   implementation(projects.tierComparison)
   implementation(projects.trackingCore)

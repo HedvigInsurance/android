@@ -1126,6 +1126,70 @@ type ChatMessageTextAction {
   url: Url!
   title: String!
 }
+type CioMessageContent {
+  """
+  The rendered message body.
+  """
+  content: String!
+  """
+  Media type of `content`, such as `text/html`.
+  """
+  contentType: String!
+  """
+  Email "preview text". Null for non-email messages, and for messages cached before we stored it.
+  """
+  preheader: String
+  messageType: CioMessageType
+}
+"""
+A Customer.io delivery. Only the fields worth showing are exposed; we store more than this.
+"""
+type CioMessageDetails {
+  """
+  Our own id for this row.
+  """
+  id: ID!
+  """
+  The Customer.io delivery id. Pass this to `Member.cioMessageContent`.
+  """
+  externalMessageId: String!
+  """
+  The channel the message was sent over. Null for types we don't surface, such as push.
+  """
+  messageType: CioMessageType
+  subject: String
+  """
+  Email "preview text". Only emails have one, and only when the template sets it.
+  """
+  preheader: String
+  """
+  The address the message was sent from.
+  """
+  sender: String
+  """
+  ISO-8601 instant for when Customer.io created the delivery.
+  """
+  timestamp: String!
+}
+input CioMessageFilter {
+  """
+  Only return messages sent over this channel.
+  """
+  messageType: CioMessageType
+  """
+  Oldest day to return messages from. Inclusive, read in Europe/Stockholm.
+  """
+  from: Date
+  """
+  Newest day to return messages from. Inclusive, so the whole day counts.
+  """
+  to: Date
+}
+enum CioMessageType {
+  EMAIL
+  SMS
+  KIVRA
+}
 type Claim {
   id: ID!
   """
@@ -1148,12 +1212,19 @@ type Claim {
   claimType: String
   incidentDate: Date @deprecated(reason: "Use displayItems instead")
   showClaimClosedFlow: Boolean!
+  """
+  True once the member has submitted a rating for this claim. Dismissals do not count.
+  """
   hasSubmittedRating: Boolean!
   appealInstructionsUrl: String
   isUploadingFilesEnabled: Boolean!
   infoText: String
   displayItems: [ClaimDisplayItem!]!
   contractId: String
+  """
+  Follow-ups sent for this claim, oldest first. Drafts and withdrawn ones are never listed.
+  """
+  followups: [ClaimFollowup!]!
   """
   Terms & conditions for the claim found using claims contractId and dateOfOccurrence, otherwise null.
   """
@@ -1197,6 +1268,123 @@ type ClaimFile {
   the real URL or a placeholder.
   """
   thumbnailUrl: Url
+}
+type ClaimFollowup {
+  id: ID!
+  claimId: ID!
+  status: ClaimFollowupStatus!
+  """
+  When the member sent the answers; null until COMPLETED.
+  """
+  completedAt: DateTime
+  questions: [ClaimFollowupQuestion!]!
+}
+type ClaimFollowupBinary {
+  """
+  "true" or "false".
+  """
+  currentValue: String
+}
+type ClaimFollowupDate {
+  """
+  yyyy-MM-dd.
+  """
+  currentValue: String
+  """
+  Advisory earliest date as yyyy-MM-dd: the app warns before it, the server accepts any date.
+  """
+  min: String
+  """
+  Advisory latest date as yyyy-MM-dd: the app warns after it, the server accepts any date.
+  """
+  max: String
+}
+type ClaimFollowupFile {
+  id: ID!
+  url: Url!
+  contentType: String!
+  fileName: String!
+  relevance: ClaimFollowupFileRelevance!
+}
+"""
+UNKNOWN: not checked (not an image, not a file question, or the check failed).
+"""
+enum ClaimFollowupFileRelevance {
+  MATCH
+  MISMATCH
+  UNKNOWN
+}
+type ClaimFollowupFileUpload {
+  uploadUri: String!
+  currentFiles: [ClaimFollowupFile!]!
+}
+type ClaimFollowupFreeText {
+  """
+  Where to upload a recording.
+  """
+  uploadUri: String!
+  minLength: Int!
+  maxLength: Int!
+  currentValue: String
+  """
+  A spoken answer; set instead of currentValue.
+  """
+  currentAudio: ClaimFollowupFile
+}
+type ClaimFollowupNumber {
+  """
+  A whole number.
+  """
+  currentValue: String
+  """
+  Advisory lower bound: the app warns below it, the server accepts any whole number.
+  """
+  min: Int
+  """
+  Advisory upper bound: the app warns above it, the server accepts any whole number.
+  """
+  max: Int
+}
+type ClaimFollowupOutput {
+  followup: ClaimFollowup
+  userError: UserError
+}
+type ClaimFollowupPhoneNumber {
+  currentValue: String
+}
+type ClaimFollowupQuestion {
+  id: ID!
+  text: String!
+  """
+  An optional line shown under the question, such as which forms of a document are fine.
+  """
+  hint: String
+  """
+  A short label for this question's own pass button, such as "I don't have a receipt". Null means the app shows its generic one.
+  """
+  cantAnswerLabel: String
+  state: ClaimFollowupQuestionState!
+  """
+  What the member wrote when passing on the question; null unless state is CANT_ANSWER, and optional even then.
+  """
+  cantAnswerComment: String
+  """
+  The input for this question, carrying the current answer when there is one.
+  """
+  content: ClaimFollowupQuestionContent!
+}
+union ClaimFollowupQuestionContent = ClaimFollowupBinary|ClaimFollowupFreeText|ClaimFollowupDate|ClaimFollowupNumber|ClaimFollowupPhoneNumber|ClaimFollowupFileUpload
+"""
+TODO: untouched. ANSWERED: has an answer. CANT_ANSWER: the member passed on it.
+"""
+enum ClaimFollowupQuestionState {
+  TODO
+  ANSWERED
+  CANT_ANSWER
+}
+enum ClaimFollowupStatus {
+  SUBMITTED
+  COMPLETED
 }
 """
 Root type expressing the entire flow for members trying to report a new claim.
@@ -1683,6 +1871,11 @@ type Contract {
   """
   terminationDate: Date
   """
+  The upcoming date this contract renews, i.e. when the next contract year starts.
+  Null if there is no upcoming renewal, e.g. if the contract terminates before it.
+  """
+  renewalDate: Date
+  """
   Whether or not this contract has termination status because of missed payments
   """
   terminationDueToMissedPayments: Boolean!
@@ -1735,6 +1928,11 @@ type Contract {
   Whether the yearly mileage on this contract can be changed through the 'ChangeMileage' API.
   """
   supportsChangeMileage: Boolean!
+  """
+  Whether or not this contract can still be withdrawn from (cancelled with right of withdrawal): it was created
+  within the last 14 days, the member can terminate it, it hasn't ended yet and it wasn't already withdrawn.
+  """
+  supportsWithdrawal: Boolean!
   """
   Whether or not this contract can be terminated by user
   """
@@ -1918,6 +2116,18 @@ type ContractSelfChangeBlockers {
   contract is in a renewal period or there exists future changes on the contract.
   """
   coInsured: ContractSelfChangeBlocker
+}
+type ContractWithdrawal {
+  """
+   Translated text describing the state of the contract: active (with its start date), active in the future, or pending. 
+  """
+  statusText: String!
+  """
+  Same action types as the termination survey. An active contract gets TerminationFlowActionTerminateWithDate
+  with minDate = maxDate = the date it ends (today, or tomorrow if it started today). A contract that has not
+  started yet gets TerminationFlowActionDeleteInsurance.
+  """
+  action: TerminationFlowAction!
 }
 type Conversation {
   id: UUID!
@@ -2120,6 +2330,9 @@ enum CurrencyCode {
   """
   NOK
 }
+"""
+An ISO-8601 calendar date, such as `2026-01-15`.
+"""
 scalar Date
 scalar DateTime
 type Deductible {
@@ -2143,15 +2356,6 @@ type DirectDebitResponse2 {
 input DisplayItemOptions {
   hidePrice: Boolean! = false
   hideAddons: Boolean! = false
-}
-type EmailMessage {
-  id: ID!
-  recipient: String
-  subject: String
-  body: String
-  deliveryType: String
-  createdAt: DateTime
-  category: String
 }
 """
 Employment type for Payment Protection, mirroring underwriter's `SwedishPaymentProtection.EmploymentType`.
@@ -2794,6 +2998,296 @@ type FlowTerminationSurveyStep implements FlowStep {
   id: ID!
   options: [FlowTerminationSurveyOption!]!
 }
+type GreenCard {
+  id: ID!
+  signedUrl: Url!
+  registrationNumber: String!
+  validFrom: Date!
+  validTo: Date!
+}
+input GreenCardAddressInput {
+  street: String!
+  postalCode: String!
+  city: String!
+  country: GreenCardCountry!
+}
+input GreenCardCoDriverInput {
+  name: String!
+  address: GreenCardAddressInput!
+}
+type GreenCardContractSpecification {
+  contractId: ID!
+  registrationNumber: String!
+  minStartDate: Date!
+  maxEndDate: Date
+  maxPeriod: Int!
+}
+"""
+All countries and territories in ISO 3166-1 (249 entries).
+Values match the Kotlin `Country` enum constants one-to-one.
+"""
+enum GreenCardCountry {
+  AFGHANISTAN
+  ALAND_ISLANDS
+  ALBANIA
+  ALGERIA
+  AMERICAN_SAMOA
+  ANDORRA
+  ANGOLA
+  ANGUILLA
+  ANTARCTICA
+  ANTIGUA_AND_BARBUDA
+  ARGENTINA
+  ARMENIA
+  ARUBA
+  AUSTRALIA
+  AUSTRIA
+  AZERBAIJAN
+  BAHAMAS
+  BAHRAIN
+  BANGLADESH
+  BARBADOS
+  BELARUS
+  BELGIUM
+  BELIZE
+  BENIN
+  BERMUDA
+  BHUTAN
+  BOLIVIA
+  BONAIRE_SINT_EUSTATIUS_AND_SABA
+  BOSNIA_AND_HERZEGOVINA
+  BOTSWANA
+  BOUVET_ISLAND
+  BRAZIL
+  BRITISH_INDIAN_OCEAN_TERRITORY
+  BRITISH_VIRGIN_ISLANDS
+  BRUNEI
+  BULGARIA
+  BURKINA_FASO
+  BURUNDI
+  CABO_VERDE
+  CAMBODIA
+  CAMEROON
+  CANADA
+  CAYMAN_ISLANDS
+  CENTRAL_AFRICAN_REPUBLIC
+  CHAD
+  CHILE
+  CHINA
+  CHRISTMAS_ISLAND
+  COCOS_KEELING_ISLANDS
+  COLOMBIA
+  COMOROS
+  CONGO
+  CONGO_DEMOCRATIC_REPUBLIC
+  COOK_ISLANDS
+  COSTA_RICA
+  COTE_D_IVOIRE
+  CROATIA
+  CUBA
+  CURACAO
+  CYPRUS
+  CZECHIA
+  DENMARK
+  DJIBOUTI
+  DOMINICA
+  DOMINICAN_REPUBLIC
+  ECUADOR
+  EGYPT
+  EL_SALVADOR
+  EQUATORIAL_GUINEA
+  ERITREA
+  ESTONIA
+  ESWATINI
+  ETHIOPIA
+  FALKLAND_ISLANDS
+  FAROE_ISLANDS
+  FIJI
+  FINLAND
+  FRANCE
+  FRENCH_GUIANA
+  FRENCH_POLYNESIA
+  FRENCH_SOUTHERN_TERRITORIES
+  GABON
+  GAMBIA
+  GEORGIA
+  GERMANY
+  GHANA
+  GIBRALTAR
+  GREECE
+  GREENLAND
+  GRENADA
+  GUADELOUPE
+  GUAM
+  GUATEMALA
+  GUERNSEY
+  GUINEA
+  GUINEA_BISSAU
+  GUYANA
+  HAITI
+  HEARD_ISLAND_AND_MCDONALD_ISLANDS
+  HOLY_SEE
+  HONDURAS
+  HONG_KONG
+  HUNGARY
+  ICELAND
+  INDIA
+  INDONESIA
+  IRAN
+  IRAQ
+  IRELAND
+  ISLE_OF_MAN
+  ISRAEL
+  ITALY
+  JAMAICA
+  JAPAN
+  JERSEY
+  JORDAN
+  KAZAKHSTAN
+  KENYA
+  KIRIBATI
+  KUWAIT
+  KYRGYZSTAN
+  LAOS
+  LATVIA
+  LEBANON
+  LESOTHO
+  LIBERIA
+  LIBYA
+  LIECHTENSTEIN
+  LITHUANIA
+  LUXEMBOURG
+  MACAO
+  MADAGASCAR
+  MALAWI
+  MALAYSIA
+  MALDIVES
+  MALI
+  MALTA
+  MARSHALL_ISLANDS
+  MARTINIQUE
+  MAURITANIA
+  MAURITIUS
+  MAYOTTE
+  MEXICO
+  MICRONESIA
+  MOLDOVA
+  MONACO
+  MONGOLIA
+  MONTENEGRO
+  MONTSERRAT
+  MOROCCO
+  MOZAMBIQUE
+  MYANMAR
+  NAMIBIA
+  NAURU
+  NEPAL
+  NETHERLANDS
+  NEW_CALEDONIA
+  NEW_ZEALAND
+  NICARAGUA
+  NIGER
+  NIGERIA
+  NIUE
+  NORFOLK_ISLAND
+  NORTH_KOREA
+  NORTH_MACEDONIA
+  NORTHERN_MARIANA_ISLANDS
+  NORWAY
+  OMAN
+  PAKISTAN
+  PALAU
+  PALESTINE
+  PANAMA
+  PAPUA_NEW_GUINEA
+  PARAGUAY
+  PERU
+  PHILIPPINES
+  PITCAIRN
+  POLAND
+  PORTUGAL
+  PUERTO_RICO
+  QATAR
+  REUNION
+  ROMANIA
+  RUSSIA
+  RWANDA
+  SAINT_BARTHELEMY
+  SAINT_HELENA_ASCENSION_AND_TRISTAN_DA_CUNHA
+  SAINT_KITTS_AND_NEVIS
+  SAINT_LUCIA
+  SAINT_MARTIN
+  SAINT_PIERRE_AND_MIQUELON
+  SAINT_VINCENT_AND_THE_GRENADINES
+  SAMOA
+  SAN_MARINO
+  SAO_TOME_AND_PRINCIPE
+  SAUDI_ARABIA
+  SENEGAL
+  SERBIA
+  SEYCHELLES
+  SIERRA_LEONE
+  SINGAPORE
+  SINT_MAARTEN
+  SLOVAKIA
+  SLOVENIA
+  SOLOMON_ISLANDS
+  SOMALIA
+  SOUTH_AFRICA
+  SOUTH_GEORGIA_AND_THE_SOUTH_SANDWICH_ISLANDS
+  SOUTH_KOREA
+  SOUTH_SUDAN
+  SPAIN
+  SRI_LANKA
+  SUDAN
+  SURINAME
+  SVALBARD_AND_JAN_MAYEN
+  SWEDEN
+  SWITZERLAND
+  SYRIA
+  TAIWAN
+  TAJIKISTAN
+  TANZANIA
+  THAILAND
+  TIMOR_LESTE
+  TOGO
+  TOKELAU
+  TONGA
+  TRINIDAD_AND_TOBAGO
+  TUNISIA
+  TURKIYE
+  TURKMENISTAN
+  TURKS_AND_CAICOS_ISLANDS
+  TUVALU
+  UGANDA
+  UKRAINE
+  UNITED_ARAB_EMIRATES
+  UNITED_KINGDOM
+  UNITED_STATES
+  UNITED_STATES_MINOR_OUTLYING_ISLANDS
+  URUGUAY
+  US_VIRGIN_ISLANDS
+  UZBEKISTAN
+  VANUATU
+  VENEZUELA
+  VIETNAM
+  WALLIS_AND_FUTUNA
+  WESTERN_SAHARA
+  YEMEN
+  ZAMBIA
+  ZIMBABWE
+}
+input GreenCardCreateInput {
+  contractId: ID!
+  travelStartDate: Date!
+  travelEndDate: Date!
+  mailingAddress: GreenCardAddressInput!
+  coDrivers: [GreenCardCoDriverInput!]!
+}
+type GreenCardOutput {
+  greenCard: GreenCard
+  userError: UserError
+}
 enum HedvigColor {
   Pink
   Turquoise
@@ -2818,6 +3312,11 @@ type IconVariant {
 type IconVariants {
   light: IconVariant!
   dark: IconVariant!
+}
+enum ImportantMessageSeverity {
+  INFO
+  WARNING
+  ERROR
 }
 enum InAppProduct {
   ACCIDENT
@@ -2919,6 +3418,19 @@ enum InAppPurchaseFormFieldType {
 type InAppPurchaseFormOutput {
   product: Product!
   eligibility: InAppPurchaseEligibility!
+  """
+  The form in the order to show it, one screen per step. Empty when the member isn't eligible.
+  """
+  steps: [InAppPurchaseFormStep!]!
+}
+type InAppPurchaseFormStep {
+  """
+  Localized heading for the step. Null shows no heading.
+  """
+  title: String
+  """
+  At most three, and at most two on the last step, which also shows the campaign code input.
+  """
   fields: [InAppPurchaseFormField!]!
 }
 enum InAppPurchaseIneligibilityReason {
@@ -3142,6 +3654,10 @@ type Member {
   """
   memberFAQ: MemberFAQ!
   """
+  The member's follow-ups, oldest first; only that claim's when claimId is given.
+  """
+  claimFollowups(claimId: ID): [ClaimFollowup!]!
+  """
   Returns the most recent claim intent for this member, that can be "resumed" by querying `ClaimIntent.previousSteps`.
   Will return `null` if the server considers it too old to be resumed.
   Pass `resume: true` when the member actually continues the draft, rather than only being shown that one
@@ -3152,6 +3668,10 @@ type Member {
   claims: [Claim!]!
   claimsActive: [Claim!]!
   claimsHistory: [Claim!]!
+  """
+  Closed claims from the last 30 days that the member has not rated. Dismissing the rating keeps a claim here.
+  """
+  claimsPendingRating: [Claim!]!
   partnerClaimsActive: [PartnerClaim!]!
   partnerClaimsHistory: [PartnerClaim!]!
   firstName: String!
@@ -3167,7 +3687,16 @@ type Member {
   """
   importantMessages: [MemberImportantMessage!]!
   partnerData: PartnerData
-  emailMessages: [EmailMessage!]!
+  """
+  The member's email and SMS deliveries from Customer.io, newest first. Push and other delivery
+  types are excluded. Details beyond the list fields are filled in for the most recent few only.
+  """
+  cioMessages(filter: CioMessageFilter): [CioMessageDetails!]!
+  """
+  The rendered content of one of this member's deliveries. Fetched from Customer.io the first
+  time and served from our own database afterwards.
+  """
+  cioMessageContent(messageId: ID!): CioMessageContent
   """
    Get contract info during termination flow. Null if no message to display. 
   """
@@ -3183,6 +3712,8 @@ type Member {
   The currently redeemed campaign of this member, if any.
   """
   redeemedCampaignsV2: [RedeemedCampaignV2!]!
+  greenCardSpecifications: [GreenCardContractSpecification!]!
+  greenCards: [GreenCard!]!
   """
   A breakdown of the total cost of this member's insurance.
   The exact charge every month can vary based on other factors,
@@ -3247,6 +3778,11 @@ type Member {
   Whether this member is entitled to make a claim, based on their historical contracts.
   """
   isEligibleToMakeClaim: Boolean!
+  """
+  Details for withdrawing from one of the member's contracts under the right of withdrawal (within 14 days of signing).
+  Fails if the contract does not support withdrawal, see `Contract.supportsWithdrawal`.
+  """
+  contractWithdrawal(contractId: UUID!): ContractWithdrawal!
   memberActions: MemberActions
   """
    Get contract info during termination flow. Null if no message to display. 
@@ -3279,6 +3815,10 @@ type MemberActions {
   Indicate whether the travel certificate option should be displayed.
   """
   isTravelCertificateEnabled: Boolean
+  """
+  Indicate whether the possibility to create green card should be displayed.
+  """
+  isCreatingOfGreenCardEnabled: Boolean!
   """
   Indicate whether the possibility to create insurance evidence should be displayed.
   """
@@ -3434,6 +3974,7 @@ type MemberImportantMessage {
   message: String!
   link: Url! @deprecated(reason: "Use linkInfo instead, which allows for a message to not have a link at all attached and allows editing the button text too")
   linkInfo: LinkInfo
+  severity: ImportantMessageSeverity!
 }
 type MemberInsuranceCost {
   """
@@ -4269,6 +4810,39 @@ type Mutation {
   claimSubmitRating(claimId: ID!, rating: Int!, comment: String): ClaimMutationOutput
   claimDismissRating(claimId: ID!): ClaimMutationOutput
   """
+  The value is "true" or "false".
+  """
+  claimFollowupAnswerBinary(followupId: ID!, questionId: ID!, value: String!): ClaimFollowupOutput!
+  """
+  A typed answer to a free-text question.
+  """
+  claimFollowupAnswerFreeText(followupId: ID!, questionId: ID!, text: String!): ClaimFollowupOutput!
+  """
+  A spoken answer to a free-text question; audioFileId comes from the upload endpoint.
+  """
+  claimFollowupAnswerAudio(followupId: ID!, questionId: ID!, audioFileId: ID!): ClaimFollowupOutput!
+  """
+  The value is a date as yyyy-MM-dd.
+  """
+  claimFollowupAnswerDate(followupId: ID!, questionId: ID!, value: String!): ClaimFollowupOutput!
+  """
+  The value is a whole number.
+  """
+  claimFollowupAnswerNumber(followupId: ID!, questionId: ID!, value: String!): ClaimFollowupOutput!
+  claimFollowupAnswerPhoneNumber(followupId: ID!, questionId: ID!, value: String!): ClaimFollowupOutput!
+  """
+  The files to keep as the answer; the ids come from the upload endpoint.
+  """
+  claimFollowupAnswerFileUpload(followupId: ID!, questionId: ID!, fileIds: [ID!]!): ClaimFollowupOutput!
+  """
+  The member cannot answer this question; the comment says why and may be left out.
+  """
+  claimFollowupCantAnswer(followupId: ID!, questionId: ID!, comment: String): ClaimFollowupOutput!
+  """
+  Completes the follow-up and copies answered files to the claim. Refused while any question is TODO. Calling it again returns the follow-up unchanged.
+  """
+  claimFollowupSend(followupId: ID!): ClaimFollowupOutput!
+  """
   Create or (reuse and existing) unsubmitted claim intent.
   """
   claimIntentStart(input: ClaimIntentStartInput): ClaimIntent!
@@ -4354,6 +4928,7 @@ type Mutation {
   flowTerminationSurveyNext(input: FlowTerminationSurveyInput!, context: FlowContext!): Flow! @deprecated(reason: "Use Query.terminationSurvey instead")
   flowTerminationCarAutoDecomNext(input: FlowTerminationCarAutoDecomInput!, context: FlowContext!): Flow! @deprecated(reason: "Use Query.terminationSurvey instead")
   travelCertificateCreate(input: TravelCertificateCreateInput!): TravelCertificate!
+  greenCardCreate(input: GreenCardCreateInput!): GreenCardOutput!
   """
   The document includes details of the member’s home insurance,
   such as address, coverage duration, payment information, co-insured parties,
@@ -4523,6 +5098,11 @@ type Mutation {
    Accept quote 
   """
   changeTierDeductibleCommitIntent(input: ChangeTierDeductibleCommitIntentInput!): ChangeTierDeductibleCommitIntentOutput!
+  """
+  Withdraws from the contract: an active contract is terminated on the date given by `ContractWithdrawal.action`,
+  a contract that has not started yet is deleted.
+  """
+  withdrawContract(contractId: UUID!): TerminationFlowContractMutationOutput!
   """
   Send a batch of events to the EventTrackingService
   """
@@ -4731,6 +5311,11 @@ type PendingContract {
   Whether or not this contract can be terminated by user
   """
   supportsTermination: Boolean!
+  """
+  Whether or not this contract can still be withdrawn from (cancelled with right of withdrawal): it was created
+  within the last 14 days, the member can terminate it, it hasn't ended yet and it wasn't already withdrawn.
+  """
+  supportsWithdrawal: Boolean!
   """
   List of addons on the agreement.
   """
@@ -5285,6 +5870,12 @@ type ProductVariantComparisonRow {
   """
   covered: [String!]!
 }
+type PublicImportantMessage {
+  id: ID!
+  message: String!
+  severity: ImportantMessageSeverity!
+  linkInfo: LinkInfo
+}
 input PuppyEngagementInput {
   name: String!
   rating: Int
@@ -5365,13 +5956,17 @@ type Query {
   on the input Authorization header.
   """
   currentMember: Member!
+  """
+  Messages for clients that are not logged in. Needs no Authorization header.
+  """
+  publicImportantMessages: [PublicImportantMessage!]!
   entrypointGroups(type: EntrypointType!): [EntrypointGroup!]!
   entrypointSearch(input: EntrypointSearchInput): [Entrypoint!]!
   shopSession(id: UUID!): ShopSession!
   carTrial(contractId: UUID!): TrialExtension
   """
   Screen 1 of the in-app purchase: product content, whether the member can buy it, and the form to fill in.
-  Has no side effects. When the member isn't eligible, `fields` is empty.
+  Has no side effects. When the member isn't eligible, `steps` is empty.
   """
   inAppPurchaseForm(product: InAppProduct!): InAppPurchaseFormOutput!
   """
