@@ -15,7 +15,7 @@ import com.hedvig.android.navigation.common.HedvigNavKey
 import org.junit.Rule
 import org.junit.Test
 
-internal class AfterFlowRecommendedAddonTest {
+internal class RecommendedAddonTest {
   @get:Rule
   val testLogcatLogger = TestLogcatLoggingRule()
 
@@ -27,13 +27,37 @@ internal class AfterFlowRecommendedAddonTest {
   )
 
   @Test
-  fun `an add-on deep link keeps its source and is attributed to the after-flow sheet`() {
+  fun `an add-on deep link from the after-flow sheet keeps its source and is attributed to that sheet`() {
+    assertOpensTriageAttributedTo(AddonBannerSource.AFTER_FINISHING_SUCCESSFUL_FLOW)
+  }
+
+  @Test
+  fun `an add-on deep link from the home sheet keeps its source and is attributed to that sheet`() {
+    assertOpensTriageAttributedTo(AddonBannerSource.HOME_CROSS_SELL_SHEET)
+  }
+
+  @Test
+  fun `a link that is not an add-on deep link is opened as a uri`() {
     val openedUris = mutableListOf<String>()
 
-    openAfterFlowRecommendedAddon(
+    controller.openRecommendedAddon(
+      deepLink = "https://hedvig.com",
+      attributedTo = AddonBannerSource.HOME_CROSS_SELL_SHEET,
+      matchDeepLink = { null },
+      openUri = { openedUris += it },
+    )
+
+    assertThat(controller.entries.toList()).containsExactly(HomeKey)
+    assertThat(openedUris).containsExactly("https://hedvig.com")
+  }
+
+  private fun assertOpensTriageAttributedTo(sheet: AddonBannerSource) {
+    val openedUris = mutableListOf<String>()
+
+    controller.openRecommendedAddon(
       deepLink = "car-addon",
+      attributedTo = sheet,
       matchDeepLink = { TravelAddonTriageKey(AddonBannerSource.CAR_ADDON_DEEPLINK, "contractId") },
-      backstackController = controller,
       openUri = { openedUris += it },
     )
 
@@ -42,24 +66,9 @@ internal class AfterFlowRecommendedAddonTest {
       TravelAddonTriageKey(
         source = AddonBannerSource.CAR_ADDON_DEEPLINK,
         contractId = "contractId",
-        analyticsSource = AddonBannerSource.AFTER_FINISHING_SUCCESSFUL_FLOW,
+        analyticsSource = sheet,
       ),
     )
     assertThat(openedUris).isEmpty()
-  }
-
-  @Test
-  fun `a link that is not an add-on deep link is opened as a uri`() {
-    val openedUris = mutableListOf<String>()
-
-    openAfterFlowRecommendedAddon(
-      deepLink = "https://hedvig.com",
-      matchDeepLink = { null },
-      backstackController = controller,
-      openUri = { openedUris += it },
-    )
-
-    assertThat(controller.entries.toList()).containsExactly(HomeKey)
-    assertThat(openedUris).containsExactly("https://hedvig.com")
   }
 }
