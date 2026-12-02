@@ -199,7 +199,7 @@ internal class HomePresenter(
           chatAction = successData.chatAction,
           firstVetAction = successData.firstVetAction,
           crossSellsAction = successData.crossSellsAction,
-          yearInReviewAction = if (isYearInReviewAvailable) HomeTopBarAction.YearInReviewAction else null,
+          isYearInReviewAvailable = isYearInReviewAvailable,
           addonBannerInfos = successData.addonBannerInfos,
           isProduction = isProduction,
           discoverCrossSells = successData.discoverCrossSells,
@@ -249,7 +249,7 @@ internal sealed interface HomeUiState {
     val chatAction: HomeTopBarAction.ChatAction?,
     val firstVetAction: HomeTopBarAction.FirstVetAction?,
     val crossSellsAction: HomeTopBarAction.CrossSellsAction?,
-    val yearInReviewAction: HomeTopBarAction.YearInReviewAction? = null,
+    val isYearInReviewAvailable: Boolean = false,
     val addonBannerInfos: List<AddonBannerInfo>,
     val isProduction: Boolean,
     val isHelpCenterEnabled: Boolean,
@@ -375,8 +375,6 @@ sealed interface HomeText {
 
 sealed interface HomeTopBarAction {
   data object ChatAction : HomeTopBarAction
-
-  data object YearInReviewAction : HomeTopBarAction
 
   data class FirstVetAction(
     val sections: List<FirstVetSection>,

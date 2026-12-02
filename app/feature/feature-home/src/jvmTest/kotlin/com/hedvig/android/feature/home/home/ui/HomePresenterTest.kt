@@ -10,7 +10,6 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
-import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import assertk.assertions.prop
 import com.google.testing.junit.testparameterinjector.TestParameter
@@ -164,14 +163,14 @@ internal class HomePresenterTest {
       assertThat(awaitItem()).isEqualTo(HomeUiState.Loading)
       getHomeDataUseCase.responseTurbine.add(someIrrelevantHomeDataInstance.right())
       assertThat(awaitItem()).isInstanceOf<HomeUiState.Success>()
-        .prop(HomeUiState.Success::yearInReviewAction)
-        .isNull()
+        .prop(HomeUiState.Success::isYearInReviewAvailable)
+        .isFalse()
 
       sendEvent(HomeEvent.RefreshData)
       getHomeDataUseCase.responseTurbine.add(someIrrelevantHomeDataInstance.right())
       while (true) {
         val item = awaitItem()
-        if (item is HomeUiState.Success && item.yearInReviewAction != null) break
+        if (item is HomeUiState.Success && item.isYearInReviewAvailable) break
       }
       assertThat(isYearInReviewAvailableUseCase.forceNetworkFetches).isEqualTo(listOf(false, true))
       cancelAndIgnoreRemainingEvents()
