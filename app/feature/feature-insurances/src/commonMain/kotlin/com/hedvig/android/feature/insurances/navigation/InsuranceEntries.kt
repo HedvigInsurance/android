@@ -12,6 +12,7 @@ import com.hedvig.android.feature.insurances.data.CancelInsuranceData
 import com.hedvig.android.feature.insurances.insurance.InsuranceDestination
 import com.hedvig.android.feature.insurances.insurance.presentation.InsuranceViewModel
 import com.hedvig.android.feature.insurances.insurancedetail.ContractDetailDestination
+import com.hedvig.android.feature.insurances.insurancedetail.ContractDetailTab
 import com.hedvig.android.feature.insurances.insurancedetail.ContractDetailViewModel
 import com.hedvig.android.feature.insurances.insurancedetail.ContractDetailViewModelFactory
 import com.hedvig.android.feature.insurances.terminatedcontracts.TerminatedContractsDestination
@@ -68,6 +69,7 @@ fun EntryProviderScope<HedvigNavKey>.insuranceEntries(
       }
     ContractDetailDestination(
       viewModel = viewModel,
+      initialTab = ContractDetailTab.fromDeepLinkValue(contractDetail.destination),
       onEditCoInsuredClick = dropUnlessResumed { contractId: String -> startEditCoInsured(contractId) },
       onEditCoOwnersClick = dropUnlessResumed { contractId: String -> startEditCoOwners(contractId) },
       onMissingCoInsuredInfoClick = dropUnlessResumed { contractId: String ->

@@ -99,6 +99,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun ContractDetailDestination(
   viewModel: ContractDetailViewModel,
+  initialTab: ContractDetailTab,
   onEditCoInsuredClick: (String) -> Unit,
   onEditCoOwnersClick: (String) -> Unit,
   onMissingCoInsuredInfoClick: (String) -> Unit,
@@ -119,6 +120,7 @@ internal fun ContractDetailDestination(
   val uiState: ContractDetailsUiState by viewModel.uiState.collectAsStateWithLifecycle()
   ContractDetailScreen(
     uiState = uiState,
+    initialTab = initialTab,
     imageLoader = imageLoader,
     retry = { viewModel.emit(ContractDetailsEvent.RetryLoadingContract) },
     onEditCoInsuredClick = onEditCoInsuredClick,
@@ -143,6 +145,7 @@ internal fun ContractDetailDestination(
 @Composable
 private fun ContractDetailScreen(
   uiState: ContractDetailsUiState,
+  initialTab: ContractDetailTab,
   imageLoader: ImageLoader,
   retry: () -> Unit,
   onEditCoInsuredClick: (String) -> Unit,
@@ -170,7 +173,9 @@ private fun ContractDetailScreen(
       title = stringResource(Res.string.insurance_details_view_title),
       onClick = navigateUp,
     )
-    val pagerState = rememberPagerState(pageCount = { 3 })
+    val pagerState = rememberPagerState(initialPage = initialTab.ordinal, pageCount = {
+      ContractDetailTab.entries.size
+    })
     AnimatedContent(
       targetState = uiState,
       contentKey = { uiState ->
@@ -530,6 +535,7 @@ private fun PreviewContractDetailScreen() {
           ),
           true,
         ),
+        initialTab = ContractDetailTab.Overview,
         imageLoader = rememberPreviewImageLoader(),
         retry = {},
         onEditCoInsuredClick = {},
@@ -560,6 +566,7 @@ private fun PreviewContractDetailScreenFailure() {
     Surface(color = HedvigTheme.colorScheme.backgroundPrimary) {
       ContractDetailScreen(
         uiState = ContractDetailsUiState.Error,
+        initialTab = ContractDetailTab.Overview,
         imageLoader = rememberPreviewImageLoader(),
         retry = {},
         onEditCoInsuredClick = {},
