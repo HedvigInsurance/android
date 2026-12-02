@@ -49,11 +49,7 @@ fun EntryProviderScope<HedvigNavKey>.addonPurchaseEntries(
     if (contractId != null) {
       LaunchedEffect(Unit) {
         backstack.navigateAndPopUpTo<TravelAddonTriageKey>(
-          AddonPurchaseKey(
-            insuranceIds = listOf(contractId),
-            preselectedAddonDisplayName = null,
-            source = source,
-          ),
+          key.toAddonPurchaseKey(insuranceIds = listOf(contractId)),
           inclusive = true,
         )
       }
@@ -67,11 +63,7 @@ fun EntryProviderScope<HedvigNavKey>.addonPurchaseEntries(
         popBackstack = backstack::popBackstack,
         launchFlow = { insuranceIds: List<String> ->
           backstack.navigateAndPopUpTo<TravelAddonTriageKey>(
-            AddonPurchaseKey(
-              insuranceIds = insuranceIds,
-              preselectedAddonDisplayName = null,
-              source = source,
-            ),
+            key.toAddonPurchaseKey(insuranceIds = insuranceIds),
             inclusive = true,
           )
         },
@@ -123,7 +115,7 @@ fun EntryProviderScope<HedvigNavKey>.addonPurchaseEntries(
 
   entry<SummaryKey> { key ->
     val summaryParameters = key.params
-    val source = backstack.findLastOrNull<AddonPurchaseKey>()?.source
+    val source = backstack.findLastOrNull<AddonPurchaseKey>()?.purchaseAttributionSource
       ?: AddonBannerSource.TRAVEL_DEEPLINK
     val viewModel: AddonSummaryViewModel =
       assistedMetroViewModel<AddonSummaryViewModel, AddonSummaryViewModelFactory> {

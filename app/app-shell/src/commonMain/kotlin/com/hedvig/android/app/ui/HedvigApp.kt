@@ -51,6 +51,7 @@ import com.hedvig.android.app.navigation.shouldFadeThrough
 import com.hedvig.android.app.navigation.withHedvigContentKeys
 import com.hedvig.android.app.urihandler.AuthorizationCodeUriHandler
 import com.hedvig.android.app.urihandler.DeepLinkFirstUriHandler
+import com.hedvig.android.app.urihandler.openAfterFlowRecommendedAddon
 import com.hedvig.android.auth.AuthStatus
 import com.hedvig.android.auth.AuthTokenService
 import com.hedvig.android.auth.LogoutUseCase
@@ -175,6 +176,14 @@ fun HedvigApp(
       CrossSellSheet(
         isInScreenEligibleForCrossSells = hedvigAppState.isInScreenEligibleForCrossSells,
         onCrossSellClick = authorizationCodeUriHandler::tryOpenUri,
+        onRecommendedAddonClick = { deepLink ->
+          openAfterFlowRecommendedAddon(
+            deepLink = deepLink,
+            matchDeepLink = deepLinkMatcher::match,
+            backstackController = backstackController,
+            openUri = { authorizationCodeUriHandler.tryOpenUri(it) },
+          )
+        },
         onAddonClick = { eligibleInsuranceIds ->
           backstackController.add(
             AddonPurchaseKey(

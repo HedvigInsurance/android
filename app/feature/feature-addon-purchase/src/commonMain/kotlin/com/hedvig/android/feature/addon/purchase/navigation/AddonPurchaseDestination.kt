@@ -9,22 +9,40 @@ import com.hedvig.android.navigation.common.HedvigNavKey
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
+/**
+ * [analyticsSource] is the surface a purchase is attributed to in analytics, when that differs from [source], which
+ * decides which add-ons the flow offers.
+ */
 @Serializable
 data class AddonPurchaseKey(
   val insuranceIds: List<String> = emptyList(),
   val preselectedAddonDisplayName: String? = null,
   val source: AddonBannerSource = AddonBannerSource.TRAVEL_DEEPLINK,
+  val analyticsSource: AddonBannerSource? = null,
 ) : HedvigNavKey
+
+internal val AddonPurchaseKey.purchaseAttributionSource: AddonBannerSource
+  get() = analyticsSource ?: source
 
 /**
  * Deep-link entry for the travel/car addon flow. The URI → key mapping (path-derived [source] and
  * the optional `contractId` query param) is resolved by the centralized deep-link matcher in `:app`.
+ * [analyticsSource] is never part of the URI. It is set when an in-app surface opens the deep link and wants the
+ * purchase attributed to itself, see [AddonPurchaseKey.analyticsSource].
  */
 @Serializable
 data class TravelAddonTriageKey(
   val source: AddonBannerSource,
   val contractId: String?,
+  val analyticsSource: AddonBannerSource? = null,
 ) : HedvigNavKey
+
+internal fun TravelAddonTriageKey.toAddonPurchaseKey(insuranceIds: List<String>): AddonPurchaseKey = AddonPurchaseKey(
+  insuranceIds = insuranceIds,
+  preselectedAddonDisplayName = null,
+  source = source,
+  analyticsSource = analyticsSource,
+)
 
 @Serializable
 internal data class CustomizeAddonKey(
