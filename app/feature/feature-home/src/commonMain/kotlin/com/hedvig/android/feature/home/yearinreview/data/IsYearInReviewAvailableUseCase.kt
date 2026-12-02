@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.flowOf
 
 /** Whether the member has a year in review to open from the home screen. */
 internal interface IsYearInReviewAvailableUseCase {
-  fun invoke(): Flow<Boolean>
+  fun invoke(forceNetworkFetch: Boolean): Flow<Boolean>
 }
 
 @ContributesBinding(AppScope::class)
@@ -24,12 +24,14 @@ internal class IsYearInReviewAvailableUseCaseImpl(
   private val getYearInReviewUseCase: GetYearInReviewUseCase,
 ) : IsYearInReviewAvailableUseCase {
   @OptIn(ExperimentalCoroutinesApi::class)
-  override fun invoke(): Flow<Boolean> = featureManager.isFeatureEnabled(Feature.YEAR_IN_REVIEW)
-    .flatMapLatest { isEnabled ->
-      if (!isEnabled) {
-        flowOf(false)
-      } else {
-        flow { emit(getYearInReviewUseCase.invoke(FetchPolicy.CacheFirst).isRight()) }
+  override fun invoke(forceNetworkFetch: Boolean): Flow<Boolean> =
+    featureManager.isFeatureEnabled(Feature.YEAR_IN_REVIEW)
+      .flatMapLatest { isEnabled ->
+        if (!isEnabled) {
+          flowOf(false)
+        } else {
+          val fetchPolicy = if (forceNetworkFetch) FetchPolicy.NetworkFirst else FetchPolicy.CacheFirst
+          flow { emit(getYearInReviewUseCase.invoke(fetchPolicy).isRight()) }
+        }
       }
-    }
 }

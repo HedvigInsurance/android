@@ -10,6 +10,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +65,7 @@ import androidx.compose.ui.tooling.preview.datasource.CollectionPreviewParameter
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
@@ -88,6 +90,7 @@ import com.hedvig.android.design.system.hedvig.rememberPreviewImageLoader
 import com.hedvig.android.feature.home.yearinreview.data.YearInReviewAction
 import com.hedvig.android.feature.home.yearinreview.data.YearInReviewMedia
 import com.hedvig.android.feature.home.yearinreview.data.YearInReviewStory
+import hedvig.resources.A11Y_YEAR_IN_REVIEW_STORY_POSITION
 import hedvig.resources.Res
 import hedvig.resources.general_close_button
 import kotlin.time.Duration
@@ -155,7 +158,10 @@ private fun YearInReviewScreen(
         if (!imagesLoaded) {
           StoriesLoading()
         } else {
-          LaunchedEffect(Unit) { onEvent(YearInReviewEvent.Resume) }
+          LifecycleStartEffect(Unit) {
+            onEvent(YearInReviewEvent.Resume)
+            onStopOrDispose { onEvent(YearInReviewEvent.Pause) }
+          }
           val isScreenReaderOn = rememberIsScreenReaderOn()
           val storyDuration = rememberStoryDuration(isScreenReaderOn)
           LaunchedEffect(storyDuration) { onEvent(YearInReviewEvent.SetStoryDuration(storyDuration)) }
@@ -291,6 +297,22 @@ private fun StoriesContent(
         .weight(1f)
         .fillMaxWidth()
         .pointerInput(Unit) {
+          // Consuming the drag cancels the tap gesture below, so a swipe never also counts as a tap.
+          var dragDistance = 0f
+          detectHorizontalDragGestures(
+            onDragStart = { dragDistance = 0f },
+            onDragEnd = {
+              when {
+                dragDistance < 0f -> onEvent(YearInReviewEvent.Next)
+                dragDistance > 0f -> onEvent(YearInReviewEvent.Previous)
+              }
+            },
+          ) { change, dragAmount ->
+            change.consume()
+            dragDistance += dragAmount
+          }
+        }
+        .pointerInput(Unit) {
           detectTapGestures(
             onPress = {
               onEvent(YearInReviewEvent.Pause)
@@ -352,6 +374,7 @@ private fun StoryProgressBar(
         index == currentIndex -> animatedProgress
         else -> 0f
       }
+      val storyPosition = stringResource(Res.string.A11Y_YEAR_IN_REVIEW_STORY_POSITION, index + 1, storyCount)
       Box(
         Modifier
           .weight(1f)
@@ -359,7 +382,7 @@ private fun StoryProgressBar(
           // Each segment is a button for screen readers, the way they move between stories, while touch moves
           // by tapping the sides of the story.
           .clearAndSetSemantics {
-            contentDescription = "${index + 1}"
+            contentDescription = storyPosition
             role = Role.Button
             selected = index == currentIndex
             onClick {

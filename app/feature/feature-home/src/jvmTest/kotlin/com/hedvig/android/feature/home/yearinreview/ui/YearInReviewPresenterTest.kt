@@ -6,6 +6,7 @@ import arrow.core.left
 import arrow.core.right
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import com.apollographql.cache.normalized.FetchPolicy
 import com.hedvig.android.core.common.ErrorMessage
@@ -132,6 +133,48 @@ internal class YearInReviewPresenterTest {
         val indexes = cancelAndConsumeRemainingEvents()
           .mapNotNull { ((it as? Event.Item)?.value as? YearInReviewUiState.Content)?.currentIndex }
         assertThat(indexes.all { it == 0 }).isTrue()
+      }
+  }
+
+  @Test
+  fun `a paused story holds its timer and carries on once resumed`() = runTest {
+    YearInReviewPresenter(FakeGetYearInReviewUseCase(YearInReview(stories).right()), enabledFeatureManager)
+      .test(YearInReviewUiState.Loading) {
+        awaitContent()
+        sendEvent(YearInReviewEvent.Resume)
+        sendEvent(YearInReviewEvent.Pause)
+        testScheduler.advanceTimeBy(1.hours)
+
+        val paused = cancelAndConsumeRemainingEvents()
+          .mapNotNull { (it as? Event.Item)?.value as? YearInReviewUiState.Content }
+        assertThat(paused.all { it.currentIndex == 0 }).isTrue()
+      }
+    YearInReviewPresenter(FakeGetYearInReviewUseCase(YearInReview(stories).right()), enabledFeatureManager)
+      .test(YearInReviewUiState.Loading) {
+        awaitContent()
+        sendEvent(YearInReviewEvent.Resume)
+        sendEvent(YearInReviewEvent.Pause)
+        sendEvent(YearInReviewEvent.Resume)
+
+        assertThat(awaitContent { it.currentIndex == 1 }.isPaused).isFalse()
+        cancelAndIgnoreRemainingEvents()
+      }
+  }
+
+  @Test
+  fun `a restarted presenter keeps its story and progress and carries on once resumed`() = runTest {
+    val lastState = YearInReviewUiState.Content(stories, currentIndex = 1, progress = 0.5f, isPaused = false)
+    val getYearInReviewUseCase = FakeGetYearInReviewUseCase(YearInReview(stories).right())
+    YearInReviewPresenter(getYearInReviewUseCase, enabledFeatureManager)
+      .test(lastState) {
+        val restarted = awaitContent()
+        assertThat(restarted.currentIndex).isEqualTo(1)
+        assertThat(restarted.progress).isEqualTo(0.5f)
+        sendEvent(YearInReviewEvent.Resume)
+
+        awaitContent { it.currentIndex == 2 }
+        assertThat(getYearInReviewUseCase.invocations).isEqualTo(0)
+        cancelAndIgnoreRemainingEvents()
       }
   }
 }

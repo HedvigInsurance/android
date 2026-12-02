@@ -28,7 +28,7 @@ internal class IsYearInReviewAvailableUseCaseTest {
       getYearInReviewUseCase,
     )
 
-    assertThat(useCase.invoke().first()).isFalse()
+    assertThat(useCase.invoke(forceNetworkFetch = false).first()).isFalse()
     assertThat(getYearInReviewUseCase.fetchPolicies).isEqualTo(emptyList<FetchPolicy>())
   }
 
@@ -40,8 +40,20 @@ internal class IsYearInReviewAvailableUseCaseTest {
       getYearInReviewUseCase,
     )
 
-    assertThat(useCase.invoke().first()).isTrue()
+    assertThat(useCase.invoke(forceNetworkFetch = false).first()).isTrue()
     assertThat(getYearInReviewUseCase.fetchPolicies).isEqualTo(listOf(FetchPolicy.CacheFirst))
+  }
+
+  @Test
+  fun `forcing a network fetch asks the network first`() = runTest {
+    val getYearInReviewUseCase = FakeGetYearInReviewUseCase(yearInReview.right())
+    val useCase = IsYearInReviewAvailableUseCaseImpl(
+      FakeFeatureManager(mapOf(Feature.YEAR_IN_REVIEW to true)),
+      getYearInReviewUseCase,
+    )
+
+    assertThat(useCase.invoke(forceNetworkFetch = true).first()).isTrue()
+    assertThat(getYearInReviewUseCase.fetchPolicies).isEqualTo(listOf(FetchPolicy.NetworkFirst))
   }
 
   @Test
@@ -51,7 +63,7 @@ internal class IsYearInReviewAvailableUseCaseTest {
       FakeGetYearInReviewUseCase(ErrorMessage().left()),
     )
 
-    assertThat(useCase.invoke().first()).isFalse()
+    assertThat(useCase.invoke(forceNetworkFetch = false).first()).isFalse()
   }
 }
 

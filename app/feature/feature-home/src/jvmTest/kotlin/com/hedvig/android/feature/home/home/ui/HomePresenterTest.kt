@@ -10,6 +10,7 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import assertk.assertions.prop
 import com.google.testing.junit.testparameterinjector.TestParameter
@@ -137,6 +138,43 @@ internal class HomePresenterTest {
 
       getHomeDataUseCase.responseTurbine.add(ApolloOperationError.OperationError.Other("").left())
       assertThat(awaitItem()).isInstanceOf<HomeUiState.Error>()
+    }
+  }
+
+  @Test
+  fun `refreshing checks again from the network whether the year in review is available`() = runTest {
+    val getHomeDataUseCase = TestGetHomeDataUseCase()
+    val isYearInReviewAvailableUseCase = FakeIsYearInReviewAvailableUseCase { forceNetworkFetch -> forceNetworkFetch }
+    val homePresenter = HomePresenter(
+      getHomeDataUseCase,
+      SeenImportantMessagesStorageImpl(),
+      FakeCrossSellHomeNotificationService(),
+      ApplicationScope(backgroundScope),
+      false,
+      TestDeleteClaimIntentDraftUseCase(),
+      FakeGetMemberQuickActionsUseCase(emptyList<QuickAction>().right()),
+      FakeDismissedShopSessionsStorage(),
+      FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
+      FakeEventTrackingClient(),
+      isYearInReviewAvailableUseCase,
+      TestClock(),
+    )
+
+    homePresenter.test(HomeUiState.Loading) {
+      assertThat(awaitItem()).isEqualTo(HomeUiState.Loading)
+      getHomeDataUseCase.responseTurbine.add(someIrrelevantHomeDataInstance.right())
+      assertThat(awaitItem()).isInstanceOf<HomeUiState.Success>()
+        .prop(HomeUiState.Success::yearInReviewAction)
+        .isNull()
+
+      sendEvent(HomeEvent.RefreshData)
+      getHomeDataUseCase.responseTurbine.add(someIrrelevantHomeDataInstance.right())
+      while (true) {
+        val item = awaitItem()
+        if (item is HomeUiState.Success && item.yearInReviewAction != null) break
+      }
+      assertThat(isYearInReviewAvailableUseCase.forceNetworkFetches).isEqualTo(listOf(false, true))
+      cancelAndIgnoreRemainingEvents()
     }
   }
 
@@ -1291,7 +1329,12 @@ private class TestDeleteClaimIntentDraftUseCase : DeleteClaimIntentDraftUseCase 
 }
 
 private class FakeIsYearInReviewAvailableUseCase(
-  private val isAvailable: Boolean = false,
+  private val isAvailable: (forceNetworkFetch: Boolean) -> Boolean = { false },
 ) : IsYearInReviewAvailableUseCase {
-  override fun invoke(): Flow<Boolean> = flowOf(isAvailable)
+  val forceNetworkFetches = mutableListOf<Boolean>()
+
+  override fun invoke(forceNetworkFetch: Boolean): Flow<Boolean> {
+    forceNetworkFetches += forceNetworkFetch
+    return flowOf(isAvailable(forceNetworkFetch))
+  }
 }
