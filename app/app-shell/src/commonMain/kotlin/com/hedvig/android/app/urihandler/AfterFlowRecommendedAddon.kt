@@ -6,11 +6,11 @@ import com.hedvig.android.feature.addon.purchase.navigation.TravelAddonTriageKey
 import com.hedvig.android.navigation.common.HedvigNavKey
 
 /**
- * Opens the recommended add-on of the cross-sell sheet shown after a finished flow. Its [deepLink] still decides which
- * add-ons the flow offers, while the purchase is attributed to that sheet. A link that is not an add-on deep link goes
- * to [openUri].
+ * Opens the recommended add-on of the cross-sell sheet shown after a finished flow. Its [deepLink] still decides what
+ * the triage screen fetches, while the purchase is attributed to that sheet. A link that is not an add-on deep link
+ * goes to [openUri].
  */
-internal fun openAfterFlowRecommendedAddon(
+fun openAfterFlowRecommendedAddon(
   deepLink: String,
   matchDeepLink: (String) -> HedvigNavKey?,
   backstackController: BackstackController,

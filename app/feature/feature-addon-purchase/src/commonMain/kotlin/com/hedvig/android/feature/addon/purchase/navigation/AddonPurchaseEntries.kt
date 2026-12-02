@@ -115,7 +115,7 @@ fun EntryProviderScope<HedvigNavKey>.addonPurchaseEntries(
 
   entry<SummaryKey> { key ->
     val summaryParameters = key.params
-    val source = backstack.findLastOrNull<AddonPurchaseKey>()?.purchaseAttributionSource
+    val source = backstack.findLastOrNull<AddonPurchaseKey>()?.source
       ?: AddonBannerSource.TRAVEL_DEEPLINK
     val viewModel: AddonSummaryViewModel =
       assistedMetroViewModel<AddonSummaryViewModel, AddonSummaryViewModelFactory> {
