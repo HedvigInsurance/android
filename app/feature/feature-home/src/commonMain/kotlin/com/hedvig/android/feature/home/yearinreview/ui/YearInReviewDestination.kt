@@ -1,14 +1,9 @@
 package com.hedvig.android.feature.home.yearinreview.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -45,9 +40,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
@@ -73,8 +68,6 @@ import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
-import com.hedvig.android.data.contract.PillowType
-import com.hedvig.android.data.contract.pillowResource
 import com.hedvig.android.design.system.hedvig.ButtonDefaults
 import com.hedvig.android.design.system.hedvig.HedvigButton
 import com.hedvig.android.design.system.hedvig.HedvigErrorSection
@@ -102,7 +95,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -168,10 +160,6 @@ private fun YearInReviewScreen(
           val isScreenReaderOn = rememberIsScreenReaderOn()
           val storyDuration = rememberStoryDuration(isScreenReaderOn)
           LaunchedEffect(storyDuration) { onEvent(YearInReviewEvent.SetStoryDuration(storyDuration)) }
-          PillowBackground(
-            pillow = storyPillows[uiState.currentIndex % storyPillows.size],
-            modifier = Modifier.fillMaxSize(),
-          )
           StoriesContent(uiState, imageLoader, openUrl, close, onEvent)
         }
       }
@@ -226,40 +214,6 @@ private fun rememberStoryDuration(isScreenReaderOn: Boolean): Duration {
       containsControls = true,
     ) ?: StoryDuration.inWholeMilliseconds
     if (millis == Long.MAX_VALUE) Duration.INFINITE else millis.milliseconds
-  }
-}
-
-/** Cycled through as the stories' backgrounds. */
-private val storyPillows = listOf(
-  PillowType.HOME,
-  PillowType.RENTAL,
-  PillowType.VILLA,
-  PillowType.HOMEOWNER,
-  PillowType.CAR,
-  PillowType.DOG,
-  PillowType.CAT,
-  PillowType.ACCIDENT,
-  PillowType.STUDENT,
-  PillowType.VACATION,
-)
-
-@Composable
-private fun PillowBackground(pillow: PillowType, modifier: Modifier = Modifier) {
-  Crossfade(
-    targetState = pillow,
-    animationSpec = tween(durationMillis = 1500),
-    label = "pillowBackground",
-    modifier = modifier,
-  ) { currentPillow ->
-    Image(
-      painter = painterResource(currentPillow.pillowResource()),
-      contentDescription = null,
-      contentScale = ContentScale.Crop,
-      modifier = Modifier
-        .fillMaxSize()
-        .blur(40.dp)
-        .alpha(0.2f),
-    )
   }
 }
 
@@ -423,8 +377,8 @@ private fun StoryPage(
 
   LaunchedEffect(story.id) {
     delay(500.milliseconds)
-    // The title and image fade in together, centered on the screen. After a pause the text opens up
-    // beneath them, lifting them so the three stay centered as a group.
+    // The title and image fade in together, then after a pause the text fades in beneath them. The text's
+    // space is reserved from the start, so the title and image don't move when it appears.
     titleAndImageAlpha.animateTo(1f, tween(durationMillis = 500))
     delay(1.seconds)
     showText = true
@@ -434,8 +388,7 @@ private fun StoryPage(
   val textBringIntoViewRequester = remember(story.id) { BringIntoViewRequester() }
   LaunchedEffect(showText) {
     if (showText) {
-      // Once the text has expanded, scrolls it into view in case it opened below the visible area.
-      delay(800.milliseconds)
+      // Scrolls the text into view in case it is below the visible area.
       textBringIntoViewRequester.bringIntoView()
     }
   }
@@ -447,7 +400,7 @@ private fun StoryPage(
       modifier = Modifier
         .fillMaxWidth()
         .semantics { heading() }
-        .alpha(titleAndImageAlpha.value),
+        .graphicsLayer { alpha = titleAndImageAlpha.value },
     )
   }
   val media: (@Composable (Modifier) -> Unit)? = story.media?.let { media ->
@@ -459,7 +412,7 @@ private fun StoryPage(
         onAspectRatioKnown = { mediaAspectRatio = it },
         modifier = mediaModifier
           .clip(RoundedCornerShape(16.dp))
-          .alpha(titleAndImageAlpha.value),
+          .graphicsLayer { alpha = titleAndImageAlpha.value },
       )
     }
   }
@@ -521,10 +474,11 @@ private fun StoryPage(
 }
 
 /**
- * The [title] above the [media] on the left, as wide as the media, and the [details] on the right. The media
- * keeps [mediaAspectRatio] (width / height) and is as large as fits in the height the title leaves and in half
- * the width. The left side is centered vertically, and the [details] start level with the top of the media, or
- * of the title without media, and reach the bottom.
+ * The [title] above the [media] on the left, and the [details] on the right. The media is inset by
+ * [MediaHorizontalInset] from the start, and the title spans the inset and the media. The media keeps
+ * [mediaAspectRatio] (width / height) and is as large as fits in the height the title leaves and in half the
+ * width. The left side is centered vertically, and the [details] start level with the top of the media, or of
+ * the title without media, and reach the bottom.
  */
 @Composable
 private fun WideStoryLayout(
@@ -544,23 +498,25 @@ private fun WideStoryLayout(
     val spacing = 16.dp.roundToPx()
     val hasMedia = mediaMeasurables.isNotEmpty()
     val gap = if (hasMedia) 16.dp.roundToPx() else 0
+    val inset = if (hasMedia) MediaHorizontalInset.roundToPx() else 0
 
     fun titleHeight(width: Int): Int = titleMeasurables.sumOf { it.minIntrinsicHeight(width) }
 
     // The title wraps to the media's width, which in turn depends on the title's height. A few rounds settle it.
-    fun mediaWidthFor(availableHeight: Int): Int =
-      (availableHeight * mediaAspectRatio).roundToInt().coerceIn(0, leftMaxWidth)
-    var leftWidth = if (hasMedia) mediaWidthFor(height) else leftMaxWidth
+    fun leftWidthFor(availableHeight: Int): Int =
+      ((availableHeight * mediaAspectRatio).roundToInt() + inset).coerceIn(inset, leftMaxWidth)
+    var leftWidth = if (hasMedia) leftWidthFor(height) else leftMaxWidth
     if (hasMedia) {
       repeat(3) {
-        leftWidth = mediaWidthFor(height - titleHeight(leftWidth) - gap)
+        leftWidth = leftWidthFor(height - titleHeight(leftWidth) - gap)
       }
     }
-    val mediaHeight = if (hasMedia) (leftWidth / mediaAspectRatio).roundToInt() else 0
+    val mediaWidth = leftWidth - inset
+    val mediaHeight = if (hasMedia) (mediaWidth / mediaAspectRatio).roundToInt() else 0
     val titlePlaceables = titleMeasurables.map {
       it.measure(Constraints(minWidth = leftWidth, maxWidth = leftWidth))
     }
-    val mediaPlaceables = mediaMeasurables.map { it.measure(Constraints.fixed(leftWidth, mediaHeight)) }
+    val mediaPlaceables = mediaMeasurables.map { it.measure(Constraints.fixed(mediaWidth, mediaHeight)) }
     val titleHeight = titlePlaceables.sumOf { it.height }
     val leftHeight = titleHeight + gap + mediaHeight
     val leftTop = ((height - leftHeight) / 2).coerceAtLeast(0)
@@ -575,7 +531,7 @@ private fun WideStoryLayout(
         y += it.height
       }
       y += gap
-      mediaPlaceables.forEach { it.place(0, y) }
+      mediaPlaceables.forEach { it.place(inset, y) }
       detailsPlaceables.forEach { it.place(leftWidth + spacing, detailsTop) }
     }
   }
@@ -604,30 +560,38 @@ private fun StoryActionButton(action: YearInReviewAction, visible: Boolean, open
   )
 }
 
+/**
+ * Laid out from the start so its space is reserved, fading in once [visible]. The alpha is read only when
+ * drawing: [HedvigMarkdownText] re-parses on every recomposition and is empty while it does, which would make
+ * the content above it jump.
+ */
 @Composable
 private fun StoryText(description: String, visible: Boolean, topPadding: Dp, modifier: Modifier = Modifier) {
-  AnimatedVisibility(
-    visible = visible,
-    enter = expandVertically(tween(durationMillis = 800), expandFrom = Alignment.Top) +
-      fadeIn(tween(durationMillis = 500, delayMillis = 300)),
-    modifier = modifier,
-  ) {
-    HedvigMarkdownText(
-      content = description,
-      style = HedvigTheme.typography.bodySmall.copy(color = HedvigTheme.colorScheme.textSecondary),
-      strongStyle = SpanStyle(color = HedvigTheme.colorScheme.textPrimary),
-      modifier = Modifier.padding(top = topPadding),
-    )
-  }
+  val alpha = animateFloatAsState(
+    targetValue = if (visible) 1f else 0f,
+    animationSpec = tween(durationMillis = 500),
+    label = "textAlpha",
+  )
+  HedvigMarkdownText(
+    content = description,
+    style = HedvigTheme.typography.bodySmall.copy(color = HedvigTheme.colorScheme.textSecondary),
+    strongStyle = SpanStyle(color = HedvigTheme.colorScheme.textPrimary),
+    modifier = modifier
+      .padding(top = topPadding)
+      .graphicsLayer { this.alpha = alpha.value },
+  )
 }
 
 private val MinMediaSize = 120.dp
 
+/** How much further from the screen's sides the media is kept than the text. */
+private val MediaHorizontalInset = 16.dp
+
 /**
  * Stacks [title], [media] and [text], centered in [viewportHeight]. The media keeps [mediaAspectRatio]
- * (width / height) and is as wide as the content when there is room, and shrinks to leave room for the title
- * and text, down to a height of [MinMediaSize]. Past that the content grows taller than [viewportHeight], to be
- * scrolled.
+ * (width / height) and is as wide as the content less [MediaHorizontalInset] on each side when there is room,
+ * and shrinks to leave room for the title and text, down to a height of [MinMediaSize]. Past that the content
+ * grows taller than [viewportHeight], to be scrolled.
  */
 @Composable
 private fun StoryContentLayout(
@@ -650,14 +614,15 @@ private fun StoryContentLayout(
     val textHeight = textPlaceables.sumOf { it.height }
     val hasMedia = mediaMeasurables.isNotEmpty()
     val mediaGap = if (hasMedia) 16.dp.roundToPx() else 0
+    val maxMediaWidth = (width - 2 * MediaHorizontalInset.roundToPx()).coerceAtLeast(0)
     val mediaHeight = if (hasMedia) {
-      val fullWidthHeight = (width / mediaAspectRatio).roundToInt()
+      val fullWidthHeight = (maxMediaWidth / mediaAspectRatio).roundToInt()
       val minHeight = minOf(MinMediaSize.roundToPx(), fullWidthHeight)
       (viewportHeight.roundToPx() - titleHeight - mediaGap - textHeight).coerceIn(minHeight, fullWidthHeight)
     } else {
       0
     }
-    val mediaWidth = (mediaHeight * mediaAspectRatio).roundToInt().coerceAtMost(width)
+    val mediaWidth = (mediaHeight * mediaAspectRatio).roundToInt().coerceAtMost(maxMediaWidth)
     val mediaPlaceables = mediaMeasurables.map { it.measure(Constraints.fixed(mediaWidth, mediaHeight)) }
     val contentHeight = titleHeight + mediaGap + mediaHeight + textHeight
     val height = maxOf(contentHeight, viewportHeight.roundToPx())
