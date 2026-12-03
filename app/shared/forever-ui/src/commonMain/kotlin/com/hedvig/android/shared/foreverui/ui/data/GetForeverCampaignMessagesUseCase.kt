@@ -43,7 +43,7 @@ internal class GetForeverCampaignMessagesUseCaseImpl(
           message = campaignMessage.message,
           link = campaignMessage.linkInfo?.let { linkInfo ->
             if (linkInfo.url.isBlank() || linkInfo.buttonText.isBlank()) {
-              logcat(LogPriority.ERROR) {
+              logcat(LogPriority.WARN) {
                 "Forever campaign message ${campaignMessage.id} has a link with a blank url or button text"
               }
               null
