@@ -187,13 +187,14 @@ internal fun EntryProviderScope<HedvigNavKey>.hedvigEntryProvider(
     imageLoader = imageLoader,
     openCrossSellUrl = openCrossSellUrl,
     openPrivacyPolicy = openPrivacyPolicy,
+    openUrl = openUrl,
     navigateToChipId = { contractId -> backstack.add(ChipIdKey(contractId)) },
   )
   payoutAccountEntries(
     backstack = backstack,
     navigateToTrustly = navigateToTrustly,
   )
-  foreverEntries()
+  foreverEntries(openUrl = openUrl)
   paymentsEntries(
     backstack = backstack,
     navigateToPayinAccount = navigateToPayinAccount,
