@@ -25,7 +25,6 @@ interface GetForeverCampaignMessagesUseCase {
   suspend fun invoke(): Either<ErrorMessage, List<ForeverCampaignMessage>>
 }
 
-@HiddenFromObjC
 data class ForeverCampaignMessage(
   val id: String,
   val message: String,

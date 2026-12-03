@@ -6,6 +6,8 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import com.hedvig.android.core.tracking.RumLogger
+import com.hedvig.android.data.forever.ForeverCampaignMessage
+import com.hedvig.android.data.forever.ForeverCampaignMessage.Link
 import com.hedvig.android.data.forever.ios.foreverService
 import com.hedvig.android.iosdata.bridge.ReadFailure
 import com.hedvig.android.iosdata.bridge.ReadFailureKind
@@ -32,17 +34,16 @@ class ForeverServiceTest {
   }
 
   @Test
-  fun `the read returns the campaign messages as flat items`() {
+  fun `the read returns the campaign messages as the use case model`() {
     val graph = testGraph()
     graph.httpClient.answerWith(CAMPAIGN_MESSAGES_JSON)
 
     val delivered = iosGraphHolder { graph }.foreverService().campaignMessagesNative().await()
 
-    assertThat(delivered.value.orEmpty().map { listOf(it.id, it.message, it.link?.url, it.link?.buttonText) })
-      .containsExactly(
-        listOf("1", "Invite a friend", "https://example.test", "Read more"),
-        listOf("2", "No link", null, null),
-      )
+    assertThat(delivered.value.orEmpty()).containsExactly(
+      ForeverCampaignMessage("1", "Invite a friend", Link("https://example.test", "Read more")),
+      ForeverCampaignMessage("2", "No link", null),
+    )
   }
 
   @Test

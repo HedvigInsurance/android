@@ -24,27 +24,10 @@ class ForeverService internal constructor(
 ) {
   /** The member's campaign messages for the Forever screen, in the order the backend sends them. */
   @NativeCoroutines
-  suspend fun campaignMessages(): List<ForeverCampaignMessageItem> = iosReadOrThrow {
-    getForeverCampaignMessages.invoke().bind().map { it.toItem() }
+  suspend fun campaignMessages(): List<ForeverCampaignMessage> = iosReadOrThrow {
+    getForeverCampaignMessages.invoke().bind()
   }
 }
-
-class ForeverCampaignMessageItem(
-  val id: String,
-  val message: String,
-  val link: ForeverCampaignMessageLinkItem?,
-)
-
-class ForeverCampaignMessageLinkItem(
-  val url: String,
-  val buttonText: String,
-)
-
-private fun ForeverCampaignMessage.toItem() = ForeverCampaignMessageItem(
-  id = id,
-  message = message,
-  link = link?.let { ForeverCampaignMessageLinkItem(url = it.url, buttonText = it.buttonText) },
-)
 
 @HiddenFromObjC
 @ContributesTo(AppScope::class)
