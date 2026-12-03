@@ -37,6 +37,7 @@ fun EntryProviderScope<HedvigNavKey>.homeEntries(
   openAppSettings: () -> Unit,
   openUrl: (String) -> Unit,
   openCrossSellUrl: (String) -> Boolean,
+  openRecommendedAddon: (deepLink: String, AddonBannerSource) -> Unit,
   imageLoader: ImageLoader,
   navigateToAddonPurchaseFlow: (List<String>, AddonBannerSource) -> Unit,
 ) {
@@ -66,6 +67,7 @@ fun EntryProviderScope<HedvigNavKey>.homeEntries(
       },
       openUrl = openUrl,
       openCrossSellUrl = openCrossSellUrl,
+      openRecommendedAddon = openRecommendedAddon,
       openAppSettings = openAppSettings,
       navigateToFirstVet = dropUnlessResumed { sections -> navigateToFirstVet(sections) },
       navigateToContactInfo = dropUnlessResumed {
