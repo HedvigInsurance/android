@@ -8,6 +8,9 @@ name: Trigger new umbrella release
 # (0.0.<timestamp>-feat-my-branch), its tag is not on the umbrella repo's main, and it never becomes
 # the latest release, which is what the iOS bump script reads. iOS pins it with `.exact(...)` and must
 # move to a release built from develop before it merges.
+#
+# Runs from develop also delete the pre-releases nothing should depend on any more, see
+# scripts/cleanup-umbrella-prereleases.sh.
 on:
   schedule:
     - cron: '0 2 * * 1-5'
@@ -33,6 +36,17 @@ jobs:
     if: ${{ !inputs.skip_ios_shared }}
     uses: ./.github/workflows/ios-shared.yml
     secrets: inherit
+  prerelease_cleanup:
+    name: Delete pre-releases of branches that are gone
+    # Only from develop, so the script that deletes is always the reviewed one.
+    if: ${{ github.ref_name == 'develop' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/cleanup-umbrella-prereleases.sh
+        env:
+          GH_TOKEN: ${{ secrets.UMBRELLA_REPO_PAT }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
   umbrella_release:
     name: Build and release new umbrella version
     needs: ios_shared
