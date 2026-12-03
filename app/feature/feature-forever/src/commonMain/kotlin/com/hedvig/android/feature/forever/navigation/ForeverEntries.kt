@@ -7,14 +7,14 @@ import com.hedvig.android.shared.foreverui.ui.ui.ForeverDestination
 import com.hedvig.android.shared.foreverui.ui.ui.ForeverViewModel
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
-fun EntryProviderScope<HedvigNavKey>.foreverEntries() {
+fun EntryProviderScope<HedvigNavKey>.foreverEntries(openUrl: (String) -> Unit) {
   entry<ForeverKey>(metadata = NavSuiteSceneDecoratorStrategy.showNavBar()) {
     val viewModel: ForeverViewModel = metroViewModel()
-    ForeverDestination(viewModel = viewModel)
+    ForeverDestination(viewModel = viewModel, openUrl = openUrl)
   }
 
   entry<InviteFriendsKey> {
     val viewModel: ForeverViewModel = metroViewModel()
-    ForeverDestination(viewModel = viewModel)
+    ForeverDestination(viewModel = viewModel, openUrl = openUrl)
   }
 }
