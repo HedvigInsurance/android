@@ -2,6 +2,12 @@ name: Trigger new umbrella release
 
 # Weeknights, plus a manual trigger for when iOS needs shared code sooner. iOS pins the umbrella
 # version it builds against and bumps it by hand, so it never needs a release per develop push.
+#
+# A manual run from any branch other than develop publishes a pre-release, so an iOS branch can build
+# against Kotlin that is not merged yet. Its version ends in the branch name
+# (0.0.<timestamp>-feat-my-branch), its tag is not on the umbrella repo's main, and it never becomes
+# the latest release, which is what the iOS bump script reads. iOS pins it with `.exact(...)` and must
+# move to a release built from develop before it merges.
 on:
   schedule:
     - cron: '0 2 * * 1-5'
@@ -42,6 +48,9 @@ jobs:
         uses: ./.github/actions/common-setup
         with:
           gradle-cache-read-only: 'false'
+          # A pre-release builds with the schema its branch committed, like PR CI does: the branch may
+          # use a field the backend has not deployed yet.
+          download-schema: ${{ github.ref_name == 'develop' && 'true' || 'false' }}
           datadog-api-key: ${{ secrets.DATADOG_API_KEY }}
           lokalise-id: ${{ secrets.LOKALISE_ID }}
           lokalise-token: ${{ secrets.LOKALISE_TOKEN }}
@@ -65,6 +74,14 @@ jobs:
       - name: Generate new release version code
         run: |
           VERSION="0.0.$VERSION_TIMESTAMP"
+          if [ "$GITHUB_REF_NAME" = "develop" ]; then
+            echo PRERELEASE=false >> $GITHUB_ENV
+          else
+            # A SemVer pre-release identifier allows only letters, digits and hyphens.
+            SLUG=$(echo "$GITHUB_REF_NAME" | sed -E 's/[^0-9A-Za-z]+/-/g; s/^-+//; s/-+$//')
+            VERSION="$VERSION-$SLUG"
+            echo PRERELEASE=true >> $GITHUB_ENV
+          fi
           echo Will make a release with version:$VERSION
           echo VERSION_CODE=$VERSION >> $GITHUB_ENV
         env:
@@ -142,16 +159,27 @@ jobs:
           cd path_umbrella
           git remote rm origin
           git remote add origin https://github.com/HedvigInsurance/umbrella.git
+          if [ "$PRERELEASE" = "true" ]; then
+            # The commit holding this Package.swift is reachable only from its tag, so main keeps
+            # pointing at the last release built from develop.
+            git checkout --detach
+          fi
           git add .
           git commit -am "Update Package.swift"
           git tag -a $VERSION_CODE -m "Release $VERSION_CODE"
-          git push --set-upstream origin main
-          git push --tags
+          if [ "$PRERELEASE" = "true" ]; then
+            git push origin "refs/tags/$VERSION_CODE"
+            RELEASE_KIND_FLAGS="--prerelease --latest=false"
+          else
+            git push --set-upstream origin main
+            git push --tags
+            RELEASE_KIND_FLAGS="--fail-on-no-commits"
+          fi
           cd ..
           gh release create "$VERSION_CODE" app/umbrella/build/XCFrameworks/release/HedvigShared.xcframework.zip \
-            --fail-on-no-commits \
+            $RELEASE_KIND_FLAGS \
             --verify-tag \
-            --notes "Device slice shipped size (__TEXT + non-zerofill __DATA): $SHIPPED_BYTES bytes" \
+            --notes "Built from $GITHUB_REF_NAME at $GITHUB_SHA. Device slice shipped size (__TEXT + non-zerofill __DATA): $SHIPPED_BYTES bytes" \
             --repo https://github.com/HedvigInsurance/umbrella
         env:
           VERSION_CODE: ${{ env.VERSION_CODE }}
