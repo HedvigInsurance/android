@@ -1,4 +1,6 @@
-package com.hedvig.android.shared.foreverui.ui.data
+@file:OptIn(ExperimentalObjCRefinement::class)
+
+package com.hedvig.android.data.forever
 
 import arrow.core.Either
 import com.apollographql.apollo.ApolloClient
@@ -10,16 +12,20 @@ import com.hedvig.android.core.common.ErrorMessage
 import com.hedvig.android.logger.LogPriority
 import com.hedvig.android.logger.logcat
 import dev.zacsweers.metro.Inject
+import kotlin.experimental.ExperimentalObjCRefinement
+import kotlin.native.HiddenFromObjC
 import octopus.ForeverCampaignMessagesQuery
 
 /**
  * The promotional messages shown on the Forever screen. Fetched apart from the referral data, as they come from
  * another backend service and the screen must work without them.
  */
+@HiddenFromObjC
 interface GetForeverCampaignMessagesUseCase {
   suspend fun invoke(): Either<ErrorMessage, List<ForeverCampaignMessage>>
 }
 
+@HiddenFromObjC
 data class ForeverCampaignMessage(
   val id: String,
   val message: String,

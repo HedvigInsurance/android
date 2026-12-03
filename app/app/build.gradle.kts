@@ -179,6 +179,7 @@ dependencies {
   implementation(projects.dataConversations)
   implementation(projects.dataCrossSellAfterClaimClosed)
   implementation(projects.dataCrossSellAfterFlow)
+  implementation(projects.dataForever)
   implementation(projects.dataImportantMessages)
   implementation(projects.dataPayingMember)
   implementation(projects.dataProductVariantPublic)

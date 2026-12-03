@@ -10,12 +10,12 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import com.hedvig.android.core.common.ErrorMessage
+import com.hedvig.android.data.forever.ForeverCampaignMessage
+import com.hedvig.android.data.forever.GetForeverCampaignMessagesUseCase
 import com.hedvig.android.logger.TestLogcatLoggingRule
 import com.hedvig.android.molecule.test.MoleculePresenterTestContext
 import com.hedvig.android.molecule.test.test
-import com.hedvig.android.shared.foreverui.ui.data.ForeverCampaignMessage
 import com.hedvig.android.shared.foreverui.ui.data.ForeverRepository
-import com.hedvig.android.shared.foreverui.ui.data.GetForeverCampaignMessagesUseCase
 import kotlinx.coroutines.test.runTest
 import octopus.FullReferralsQuery
 import org.junit.Rule

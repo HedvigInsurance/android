@@ -1,4 +1,4 @@
-package com.hedvig.android.shared.foreverui.ui.data
+package com.hedvig.android.data.forever
 
 import arrow.core.Either
 import arrow.core.right

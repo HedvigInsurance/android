@@ -1,4 +1,4 @@
-package com.hedvig.android.shared.foreverui.ui.data
+package com.hedvig.android.data.forever
 
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -12,8 +12,8 @@ import com.hedvig.android.apollo.octopus.test.OctopusFakeResolver
 import com.hedvig.android.apollo.test.TestApolloClientRule
 import com.hedvig.android.core.common.test.isLeft
 import com.hedvig.android.core.common.test.isRight
+import com.hedvig.android.data.forever.ForeverCampaignMessage.Link
 import com.hedvig.android.logger.TestLogcatLoggingRule
-import com.hedvig.android.shared.foreverui.ui.data.ForeverCampaignMessage.Link
 import kotlinx.coroutines.test.runTest
 import octopus.ForeverCampaignMessagesQuery
 import octopus.builder.Data

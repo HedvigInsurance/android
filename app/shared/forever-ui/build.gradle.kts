@@ -34,6 +34,7 @@ kotlin {
       implementation(projects.coreDemoMode)
       implementation(projects.coreResources)
       implementation(projects.coreUiData)
+      implementation(projects.dataForever)
       implementation(projects.designSystemHedvig)
       implementation(projects.languageCore)
       implementation(projects.moleculePublic)
@@ -43,16 +44,12 @@ kotlin {
       implementation(libs.androidx.other.core)
     }
     jvmTest.dependencies {
-      implementation(libs.apollo.testingSupport)
       implementation(libs.assertK)
       implementation(libs.coroutines.test)
       implementation(libs.jetbrains.compose.ui.test)
       implementation(libs.junit)
       implementation(libs.turbine)
       implementation(org.jetbrains.compose.ComposePlugin.DesktopDependencies.currentOs)
-      implementation(projects.apolloOctopusTest)
-      implementation(projects.apolloTest)
-      implementation(projects.coreCommonTest)
       implementation(projects.loggingTest)
       implementation(projects.moleculeTest)
     }

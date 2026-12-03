@@ -1,4 +1,4 @@
-package com.hedvig.android.shared.foreverui.ui.data
+package com.hedvig.android.data.forever
 
 import com.hedvig.android.core.common.di.AppScope
 import com.hedvig.android.core.demomode.DemoManager

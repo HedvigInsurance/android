@@ -15,9 +15,9 @@ import androidx.compose.ui.unit.dp
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
+import com.hedvig.android.data.forever.ForeverCampaignMessage
+import com.hedvig.android.data.forever.ForeverCampaignMessage.Link
 import com.hedvig.android.design.system.hedvig.HedvigTheme
-import com.hedvig.android.shared.foreverui.ui.data.ForeverCampaignMessage
-import com.hedvig.android.shared.foreverui.ui.data.ForeverCampaignMessage.Link
 import org.junit.Test
 
 @OptIn(ExperimentalTestApi::class)
