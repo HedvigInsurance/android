@@ -22,11 +22,7 @@ data object ChangeMileageChooseInsuranceKey : HedvigNavKey
 internal data class ChangeMileageSummaryKey(val params: ChangeMileageSummaryParameters) : HedvigNavKey
 
 @Serializable
-internal data class ChangeMileageSuccessKey(
-  val newMileageDisplayName: String,
-  val newMonthlyCost: UiMoney,
-  val activationDate: LocalDate,
-) : HedvigNavKey
+internal data class ChangeMileageSuccessKey(val activationDate: LocalDate) : HedvigNavKey
 
 @Serializable
 internal data object ChangeMileageFailureKey : HedvigNavKey

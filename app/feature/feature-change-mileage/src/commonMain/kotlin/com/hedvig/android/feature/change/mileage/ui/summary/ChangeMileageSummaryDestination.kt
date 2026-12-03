@@ -50,7 +50,6 @@ import com.hedvig.android.feature.change.mileage.navigation.ChangeMileageSummary
 import com.hedvig.android.feature.change.mileage.ui.ContractHeader
 import com.hedvig.android.feature.change.mileage.ui.MileageCard
 import com.hedvig.android.feature.change.mileage.ui.start.previewQuotes
-import hedvig.resources.CHANGE_MILEAGE_SUMMARY_FOOTER
 import hedvig.resources.CONTRACT_ADD_COINSURED_STARTS_FROM
 import hedvig.resources.GENERAL_ARE_YOU_SURE
 import hedvig.resources.GENERAL_NO
@@ -58,6 +57,7 @@ import hedvig.resources.GENERAL_PROGRESS_WILL_BE_LOST_ALERT
 import hedvig.resources.GENERAL_YES
 import hedvig.resources.OFFER_COST_AND_PREMIUM_PERIOD_ABBREVIATION
 import hedvig.resources.Res
+import hedvig.resources.SUMMARY_TOTAL_PRICE_SUBTITLE
 import hedvig.resources.TIER_FLOW_COMMIT_PROCESSING_LOADING_TITLE
 import hedvig.resources.TIER_FLOW_SUMMARY_CONFIRM_BUTTON
 import hedvig.resources.TIER_FLOW_SUMMARY_TITLE
@@ -96,6 +96,7 @@ private fun ChangeMileageSummaryScreen(
     return
   }
   var showExitDialog by rememberSaveable { mutableStateOf(false) }
+  val dateFormatter = rememberHedvigDateTimeFormatter()
   if (showExitDialog) {
     HedvigDialog(
       onDismissRequest = { showExitDialog = false },
@@ -144,7 +145,10 @@ private fun ChangeMileageSummaryScreen(
     Spacer(Modifier.weight(1f))
     Spacer(Modifier.height(16.dp))
     HedvigText(
-      text = stringResource(Res.string.CHANGE_MILEAGE_SUMMARY_FOOTER),
+      text = stringResource(
+        Res.string.SUMMARY_TOTAL_PRICE_SUBTITLE,
+        dateFormatter.format(uiState.params.activationDate),
+      ),
       style = HedvigTheme.typography.label,
       color = HedvigTheme.colorScheme.textSecondary,
       textAlign = TextAlign.Center,

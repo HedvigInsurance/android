@@ -68,11 +68,7 @@ internal class ChangeMileageSummaryPresenter(
         },
         ifRight = {
           backstack.navigateAndPopUpTo<ChangeMileageKey>(
-            ChangeMileageSuccessKey(
-              newMileageDisplayName = params.quote.displayName,
-              newMonthlyCost = params.quote.totalCost.monthlyNet,
-              activationDate = params.activationDate,
-            ),
+            ChangeMileageSuccessKey(activationDate = params.activationDate),
             inclusive = true,
           )
         },
