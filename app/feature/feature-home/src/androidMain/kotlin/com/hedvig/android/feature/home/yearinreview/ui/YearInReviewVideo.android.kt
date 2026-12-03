@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -16,6 +17,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -25,7 +27,12 @@ import com.hedvig.android.logger.logcat
 
 @OptIn(UnstableApi::class)
 @Composable
-internal actual fun YearInReviewVideo(url: String, isPaused: Boolean, modifier: Modifier) {
+internal actual fun YearInReviewVideo(
+  url: String,
+  isPaused: Boolean,
+  onAspectRatioKnown: (Float) -> Unit,
+  modifier: Modifier,
+) {
   val context = LocalContext.current
   val player = remember(context, url) {
     ExoPlayer.Builder(context).build().apply {
@@ -35,10 +42,17 @@ internal actual fun YearInReviewVideo(url: String, isPaused: Boolean, modifier: 
       prepare()
     }
   }
+  val currentOnAspectRatioKnown by rememberUpdatedState(onAspectRatioKnown)
   DisposableEffect(player) {
     val listener = object : Player.Listener {
       override fun onPlayerError(error: PlaybackException) {
         logcat(LogPriority.WARN, error) { "Year in review video failed to play" }
+      }
+
+      override fun onVideoSizeChanged(videoSize: VideoSize) {
+        if (videoSize.width > 0 && videoSize.height > 0) {
+          currentOnAspectRatioKnown(videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height)
+        }
       }
     }
     player.addListener(listener)
