@@ -555,9 +555,9 @@ private fun StoryActionButton(action: YearInReviewAction, visible: Boolean, open
     text = action.title,
     onClick = { if (visible) openUrl(action.url) },
     enabled = true,
-    buttonStyle = ButtonDefaults.ButtonStyle.Primary,
+    buttonStyle = ButtonDefaults.ButtonStyle.PrimaryAlt,
+    buttonSize = ButtonDefaults.ButtonSize.Small,
     modifier = Modifier
-      .fillMaxWidth()
       .padding(top = 16.dp)
       .alpha(alpha),
   )
