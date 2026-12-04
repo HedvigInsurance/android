@@ -370,16 +370,20 @@ private fun StoryPage(
   openUrl: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val titleAndImageAlpha = remember(story.id) { Animatable(0f) }
+  val mediaAlpha = remember(story.id) { Animatable(0f) }
+  val titleAlpha = remember(story.id) { Animatable(0f) }
   var showText by remember(story.id) { mutableStateOf(false) }
   var showAction by remember(story.id) { mutableStateOf(false) }
   var mediaAspectRatio by remember(story.id) { mutableFloatStateOf(1f) }
 
   LaunchedEffect(story.id) {
     delay(500.milliseconds)
-    // The title and image fade in together, then after a pause the text fades in beneath them. The text's
-    // space is reserved from the start, so the title and image don't move when it appears.
-    titleAndImageAlpha.animateTo(1f, tween(durationMillis = 500))
+    // Each part's space is reserved from the start, so nothing moves when the next one appears.
+    if (story.media != null) {
+      mediaAlpha.animateTo(1f, tween(durationMillis = 500))
+      delay(500.milliseconds)
+    }
+    titleAlpha.animateTo(1f, tween(durationMillis = 500))
     delay(1.seconds)
     showText = true
     delay(1.seconds)
@@ -400,7 +404,7 @@ private fun StoryPage(
       modifier = Modifier
         .fillMaxWidth()
         .semantics { heading() }
-        .graphicsLayer { alpha = titleAndImageAlpha.value },
+        .graphicsLayer { alpha = titleAlpha.value },
     )
   }
   val media: (@Composable (Modifier) -> Unit)? = story.media?.let { media ->
@@ -412,15 +416,14 @@ private fun StoryPage(
         onAspectRatioKnown = { mediaAspectRatio = it },
         modifier = mediaModifier
           .clip(RoundedCornerShape(16.dp))
-          .graphicsLayer { alpha = titleAndImageAlpha.value },
+          .graphicsLayer { alpha = mediaAlpha.value },
       )
     }
   }
-  val text: @Composable (topPadding: Dp) -> Unit = { topPadding ->
+  val text: @Composable () -> Unit = {
     StoryText(
       description = story.description,
       visible = showText,
-      topPadding = topPadding,
       modifier = Modifier.bringIntoViewRequester(textBringIntoViewRequester),
     )
   }
@@ -444,7 +447,7 @@ private fun StoryPage(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
             ) {
-              text(0.dp)
+              text()
             }
             actionButton()
           }
@@ -463,7 +466,7 @@ private fun StoryPage(
             title = title,
             media = media?.let { { it(Modifier.fillMaxSize()) } },
             mediaAspectRatio = mediaAspectRatio,
-            text = { text(16.dp) },
+            text = text,
             modifier = Modifier.verticalScroll(rememberScrollState()),
           )
         }
@@ -566,7 +569,7 @@ private fun StoryActionButton(action: YearInReviewAction, visible: Boolean, open
  * the content above it jump.
  */
 @Composable
-private fun StoryText(description: String, visible: Boolean, topPadding: Dp, modifier: Modifier = Modifier) {
+private fun StoryText(description: String, visible: Boolean, modifier: Modifier = Modifier) {
   val alpha = animateFloatAsState(
     targetValue = if (visible) 1f else 0f,
     animationSpec = tween(durationMillis = 500),
@@ -576,9 +579,7 @@ private fun StoryText(description: String, visible: Boolean, topPadding: Dp, mod
     content = description,
     style = HedvigTheme.typography.bodySmall.copy(color = HedvigTheme.colorScheme.textSecondary),
     strongStyle = SpanStyle(color = HedvigTheme.colorScheme.textPrimary),
-    modifier = modifier
-      .padding(top = topPadding)
-      .graphicsLayer { this.alpha = alpha.value },
+    modifier = modifier.graphicsLayer { this.alpha = alpha.value },
   )
 }
 
@@ -588,10 +589,11 @@ private val MinMediaSize = 120.dp
 private val MediaHorizontalInset = 16.dp
 
 /**
- * Stacks [title], [media] and [text], centered in [viewportHeight]. The media keeps [mediaAspectRatio]
- * (width / height) and is as wide as the content less [MediaHorizontalInset] on each side when there is room,
- * and shrinks to leave room for the title and text, down to a height of [MinMediaSize]. Past that the content
- * grows taller than [viewportHeight], to be scrolled.
+ * Stacks [media], [title] and [text] from the top. The media keeps [mediaAspectRatio] (width / height), is
+ * centered, and takes all the height [viewportHeight] leaves after the title and text, up to the content's
+ * width less [MediaHorizontalInset] on each side. The title and text are measured even before they fade in,
+ * so the media does not resize when they appear. The media shrinks down to a height of [MinMediaSize], past
+ * which the content grows taller than [viewportHeight], to be scrolled.
  */
 @Composable
 private fun StoryContentLayout(
@@ -616,25 +618,24 @@ private fun StoryContentLayout(
     val mediaGap = if (hasMedia) 16.dp.roundToPx() else 0
     val maxMediaWidth = (width - 2 * MediaHorizontalInset.roundToPx()).coerceAtLeast(0)
     val mediaHeight = if (hasMedia) {
-      val fullWidthHeight = (maxMediaWidth / mediaAspectRatio).roundToInt()
-      val minHeight = minOf(MinMediaSize.roundToPx(), fullWidthHeight)
-      (viewportHeight.roundToPx() - titleHeight - mediaGap - textHeight).coerceIn(minHeight, fullWidthHeight)
+      val largestHeight = (maxMediaWidth / mediaAspectRatio).roundToInt()
+      val minHeight = minOf(MinMediaSize.roundToPx(), largestHeight)
+      (viewportHeight.roundToPx() - mediaGap - titleHeight - textHeight).coerceIn(minHeight, largestHeight)
     } else {
       0
     }
     val mediaWidth = (mediaHeight * mediaAspectRatio).roundToInt().coerceAtMost(maxMediaWidth)
     val mediaPlaceables = mediaMeasurables.map { it.measure(Constraints.fixed(mediaWidth, mediaHeight)) }
-    val contentHeight = titleHeight + mediaGap + mediaHeight + textHeight
+    val contentHeight = mediaHeight + mediaGap + titleHeight + textHeight
     val height = maxOf(contentHeight, viewportHeight.roundToPx())
     layout(width, height) {
-      var y = (height - contentHeight) / 2
+      var y = 0
+      mediaPlaceables.forEach { it.place((width - mediaWidth) / 2, y) }
+      y += mediaHeight + mediaGap
       titlePlaceables.forEach {
         it.place(0, y)
         y += it.height
       }
-      y += mediaGap
-      mediaPlaceables.forEach { it.place((width - mediaWidth) / 2, y) }
-      y += mediaHeight
       textPlaceables.forEach {
         it.place(0, y)
         y += it.height
