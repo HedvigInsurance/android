@@ -28,6 +28,7 @@ class ChangeMileageSummaryPresenterTest {
   private data object PreviousScreenKey : HedvigNavKey
 
   private val params = ChangeMileageSummaryParameters(
+    contractId = "contractId",
     contractDisplayName = "Bilförsäkring",
     contractGroup = ContractGroup.CAR,
     activationDate = testIntent.activationDate,
@@ -51,7 +52,7 @@ class ChangeMileageSummaryPresenterTest {
       assertThat(backstack.entries).isEqualTo(
         listOf(
           PreviousScreenKey,
-          ChangeMileageSuccessKey(lowerQuote.displayName, lowerQuote.totalCost.monthlyNet, params.activationDate),
+          ChangeMileageSuccessKey(params.activationDate),
         ),
       )
     }

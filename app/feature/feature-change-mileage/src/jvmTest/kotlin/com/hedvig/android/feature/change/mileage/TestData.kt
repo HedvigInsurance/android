@@ -38,7 +38,7 @@ internal class FakeCreateMileageIntentUseCase : CreateMileageIntentUseCase {
 internal class FakeCommitMileageChangeUseCase : CommitMileageChangeUseCase {
   val turbine = Turbine<Either<ErrorMessage, Unit>>()
 
-  override suspend fun invoke(quoteId: String): Either<ErrorMessage, Unit> = turbine.awaitItem()
+  override suspend fun invoke(quoteId: String, contractId: String): Either<ErrorMessage, Unit> = turbine.awaitItem()
 }
 
 internal fun testContract(id: String) = MileageContract(

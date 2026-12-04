@@ -272,6 +272,7 @@ private fun PreviewChangeMileageSummaryScreen() {
       ChangeMileageSummaryScreen(
         uiState = ChangeMileageSummaryUiState(
           params = ChangeMileageSummaryParameters(
+            contractId = "contractId",
             contractDisplayName = "Bilförsäkring Helförsäkring",
             contractGroup = ContractGroup.CAR,
             activationDate = LocalDate(2026, 11, 17),

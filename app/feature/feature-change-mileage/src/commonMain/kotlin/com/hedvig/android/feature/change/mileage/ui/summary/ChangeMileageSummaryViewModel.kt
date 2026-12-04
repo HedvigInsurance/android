@@ -61,7 +61,7 @@ internal class ChangeMileageSummaryPresenter(
     LaunchedEffect(submitIteration) {
       if (submitIteration == 0) return@LaunchedEffect
       isSubmitting = true
-      commitMileageChangeUseCase.invoke(params.quote.id).fold(
+      commitMileageChangeUseCase.invoke(params.quote.id, params.contractId).fold(
         ifLeft = {
           isSubmitting = false
           backstack.add(ChangeMileageFailureKey)

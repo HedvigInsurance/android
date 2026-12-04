@@ -19,6 +19,15 @@ class CrossSellInfoTypeToCrossSellInputTest {
   }
 
   @Test
+  fun `a change mileage flow passes the changed contract id so addons for it can be recommended`() {
+    val input = CrossSellInfoType.ChangeMileage("contractId").toCrossSellSource()
+
+    assertThat(input.userFlow).isEqualTo(UserFlow.SMART_X_SELL)
+    assertThat(input.flowSource).isEqualTo(Optional.present(FlowSource.CHANGE_MILEAGE))
+    assertThat(input.contractId).isEqualTo(Optional.present("contractId"))
+  }
+
+  @Test
   fun `a flow without an associated contract leaves the contract id absent in the cross sell input`() {
     val input = CrossSellInfoType.Addon.toCrossSellSource()
 

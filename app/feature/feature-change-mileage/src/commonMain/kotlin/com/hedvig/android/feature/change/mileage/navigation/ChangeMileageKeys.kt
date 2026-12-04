@@ -29,6 +29,7 @@ internal data object ChangeMileageFailureKey : HedvigNavKey
 
 @Serializable
 internal data class ChangeMileageSummaryParameters(
+  val contractId: String,
   val contractDisplayName: String,
   val contractGroup: ContractGroup,
   val activationDate: LocalDate,
