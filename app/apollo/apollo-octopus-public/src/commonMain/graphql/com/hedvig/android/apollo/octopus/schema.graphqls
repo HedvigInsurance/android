@@ -809,6 +809,51 @@ enum CarTrialProduct {
   HEDVIG_60_DAYS
   HEDVIG_14_DAYS
 }
+union ChangeMileageCreateIntentOutput = ChangeMileageIntent|UserError
+type ChangeMileageDisplayItem {
+  displayTitle: String!
+  displayValue: String!
+  """
+   The value without the change. Set only when this quote changes the row. 
+  """
+  previousDisplayValue: String
+}
+type ChangeMileageIntent {
+  """
+   The date the change will take effect. Tomorrow, or the start date of an upcoming change or renewal if there is one. 
+  """
+  activationDate: Date!
+  """
+   Total monthly cost of the contract on the activation date without the change (incl. addons) 
+  """
+  currentTotalCost: ItemCost!
+  """
+   Sorted ascending by mileage. Exactly one has isCurrent = true. 
+  """
+  quotes: [ChangeMileageQuote!]!
+}
+type ChangeMileageQuote {
+  """
+  The quote id. For the quote with isCurrent = true no quote is created, and this is the id of the agreement that is changed.
+  """
+  id: ID!
+  """
+   The mileage option, ex. "1 000 mil", "Över 2 500 mil" 
+  """
+  displayName: String!
+  """
+   Whether this is the mileage the contract already has on the activation date 
+  """
+  isCurrent: Boolean!
+  """
+   Total monthly contract cost if this mileage is chosen (incl. addons) 
+  """
+  totalCost: ItemCost!
+  """
+   Summary rows, ex. mileage, registration number and coverage level 
+  """
+  displayItems: [ChangeMileageDisplayItem!]!
+}
 """
 Returns changed price for an addon.
 """
@@ -1826,11 +1871,6 @@ type Contract {
   """
   terminationDate: Date
   """
-  The upcoming date this contract renews, i.e. when the next contract year starts.
-  Null if there is no upcoming renewal, e.g. if the contract terminates before it.
-  """
-  renewalDate: Date
-  """
   Whether or not this contract has termination status because of missed payments
   """
   terminationDueToMissedPayments: Boolean!
@@ -1879,6 +1919,10 @@ type Contract {
   Whether or not this contract can be changed through the 'ChangeTier' API.
   """
   supportsChangeTier: Boolean!
+  """
+  Whether the yearly mileage on this contract can be changed through the 'ChangeMileage' API.
+  """
+  supportsChangeMileage: Boolean!
   """
   Whether or not this contract can still be withdrawn from (cancelled with right of withdrawal): it was created
   within the last 14 days, the member can terminate it, it hasn't ended yet and it wasn't already withdrawn.
@@ -2075,7 +2119,7 @@ type ContractWithdrawal {
   statusText: String!
   """
   Same action types as the termination survey. An active contract gets TerminationFlowActionTerminateWithDate
-  with minDate = maxDate = the date it ends (today, or tomorrow if it started today). A contract that has not
+  with minDate = maxDate = today, the date it ends. A contract that has not
   started yet gets TerminationFlowActionDeleteInsurance.
   """
   action: TerminationFlowAction!
@@ -4638,7 +4682,7 @@ type Mutation {
   """
   insurelyInitiateIframeDataCollection(input: InsurelyInitiateIframeDataCollectionInput!): InsurelyInitiateIframeDataCollectionOutput!
   memberUpdatePhoneNumber(input: MemberUpdatePhoneNumberInput!): MemberMutationOutput!
-  memberUpdateEmail(input: MemberUpdateEmailInput!): MemberMutationOutput! @deprecated(reason: "Use memberUpdateContactInfo instead")
+  memberUpdateEmail(input: MemberUpdateEmailInput!): MemberMutationOutput!
   memberUpdateLanguage(input: MemberUpdateLanguageInput!): MemberMutationOutput!
   memberDeletionRequest: UserError
   memberUpdateSubscriptionPreference(subscribe: Boolean): UserError
@@ -4813,6 +4857,15 @@ type Mutation {
    Accept move, for V2_TIERS_AND_DEDUCTIBLES API the homeQuoteId is required 
   """
   moveIntentCommit(intentId: ID!, homeQuoteId: ID, removedAddons: [ID!]): MoveIntentMutationOutput!
+  """
+  Creates quotes for all yearly mileage options the contract can be changed to.
+  """
+  changeMileageCreateIntent(contractId: ID!): ChangeMileageCreateIntentOutput!
+  """
+  Activates the given quote from changeMileageCreateIntent, the new mileage applies from the activation date
+  of the intent. Returns a UserError if it failed.
+  """
+  changeMileageCommitIntent(quoteId: ID!): UserError
   """
    Create change tier/deductible intent 
   """
