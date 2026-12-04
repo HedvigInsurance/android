@@ -159,6 +159,7 @@ import com.hedvig.android.design.system.hedvig.icon.HelipadOutline
 import com.hedvig.android.design.system.hedvig.icon.HouseArrow
 import com.hedvig.android.design.system.hedvig.icon.PaymentOutline
 import com.hedvig.android.design.system.hedvig.icon.Settings
+import com.hedvig.android.design.system.hedvig.icon.Star
 import com.hedvig.android.design.system.hedvig.icon.Travel
 import com.hedvig.android.design.system.hedvig.notificationCircle
 import com.hedvig.android.design.system.hedvig.rememberHedvigBottomSheetState
@@ -250,6 +251,7 @@ import hedvig.resources.RESUME_CLAIM_EXPIRED_BODY
 import hedvig.resources.RESUME_CLAIM_EXPIRED_TITLE
 import hedvig.resources.Res
 import hedvig.resources.TOAST_NEW_OFFER
+import hedvig.resources.YEAR_IN_REVIEW_TITLE
 import hedvig.resources.blur_background
 import hedvig.resources.general_cancel_button
 import hedvig.resources.general_continue_button
@@ -293,6 +295,7 @@ internal fun HomeDestination(
   openAppSettings: () -> Unit,
   navigateToMissingInfo: (String, CoInsuredFlowType) -> Unit,
   navigateToFirstVet: (List<FirstVetSection>) -> Unit,
+  navigateToYearInReview: () -> Unit,
   navigateToContactInfo: () -> Unit,
   navigateToChipId: () -> Unit,
   navigateToUsageData: () -> Unit,
@@ -332,6 +335,7 @@ internal fun HomeDestination(
       viewModel.emit(HomeEvent.DismissOngoingShopSession(sessionId))
     },
     navigateToFirstVet = navigateToFirstVet,
+    navigateToYearInReview = navigateToYearInReview,
     markCrossSellsNotificationAsSeen = { viewModel.emit(MarkCardCrossSellsAsSeen) },
     navigateToContactInfo = navigateToContactInfo,
     navigateToChipIdScreen = navigateToChipId,
@@ -368,6 +372,7 @@ private fun HomeScreen(
   openAppSettings: () -> Unit,
   navigateToMissingInfo: (String, CoInsuredFlowType) -> Unit,
   navigateToFirstVet: (List<FirstVetSection>) -> Unit,
+  navigateToYearInReview: () -> Unit,
   navigateToContactInfo: () -> Unit,
   navigateToChipIdScreen: () -> Unit,
   navigateToUsageData: () -> Unit,
@@ -531,6 +536,7 @@ private fun HomeScreen(
               )
             },
             navigateToFirstVet = { sections -> navigateToFirstVet(sections) },
+            navigateToYearInReview = navigateToYearInReview,
             setEpochDayWhenLastToolTipShown = setEpochDayWhenLastToolTipShown,
           )
         }
@@ -707,6 +713,7 @@ private fun HomeScreenSuccess(
   onChatIconClick: () -> Unit,
   onCrossSellsIconClick: (crossSells: CrossSellSheetData) -> Unit,
   navigateToFirstVet: (sections: List<FirstVetSection>) -> Unit,
+  navigateToYearInReview: () -> Unit,
   setEpochDayWhenLastToolTipShown: (Long) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -991,7 +998,9 @@ private fun HomeScreenSuccess(
             )
             MainActionCarouselSection(
               isHelpCenterEnabled = uiState.isHelpCenterEnabled,
+              isYearInReviewAvailable = uiState.isYearInReviewAvailable,
               onMakeClaim = openClaimFlowSheet,
+              onYearInReview = navigateToYearInReview,
               onHelpAndSupport = navigateToHelpCenter,
               onContactUs = onNavigateToInbox,
               horizontalInsets = horizontalInsets,
@@ -1633,7 +1642,9 @@ private fun HomeActionTile(icon: ImageVector, text: String, onClick: () -> Unit,
 @Composable
 private fun MainActionCarouselSection(
   isHelpCenterEnabled: Boolean,
+  isYearInReviewAvailable: Boolean,
   onMakeClaim: () -> Unit,
+  onYearInReview: () -> Unit,
   onHelpAndSupport: () -> Unit,
   onContactUs: () -> Unit,
   horizontalInsets: PaddingValues,
@@ -1653,6 +1664,22 @@ private fun MainActionCarouselSection(
       enabled = true,
       glassStyle = LiquidGlassButtonStyle.Tinted,
     )
+    if (isYearInReviewAvailable) {
+      HedvigLiquidGlassButton(
+        onClick = onYearInReview,
+        enabled = true,
+        glassStyle = LiquidGlassButtonStyle.Regular,
+      ) {
+        Icon(
+          imageVector = HedvigIcons.Star,
+          contentDescription = null,
+          tint = HedvigTheme.colorScheme.signalAmberElement,
+          modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        HedvigText(text = stringResource(Res.string.YEAR_IN_REVIEW_TITLE))
+      }
+    }
     if (isHelpCenterEnabled) {
       HedvigLiquidGlassButton(
         text = stringResource(Res.string.home_tab_get_help),
@@ -1813,6 +1840,7 @@ internal fun PreviewHomeScreen(
             connectPayment = ConnectPayment(),
           ),
           isHelpCenterEnabled = true,
+          isYearInReviewAvailable = true,
           quickActions = previewQuickActions,
           hasUnseenChatMessages = hasUnseenChatMessages,
           discoverCrossSells = emptyList(),
@@ -1915,6 +1943,7 @@ internal fun PreviewHomeScreen(
         deleteDraftClaim = {},
         dismissOngoingShopSession = {},
         navigateToFirstVet = {},
+        navigateToYearInReview = {},
         markCrossSellsNotificationAsSeen = {},
         navigateToContactInfo = {},
         navigateToChipIdScreen = {},
@@ -1955,6 +1984,7 @@ private fun PreviewHomeScreenWithError() {
         deleteDraftClaim = {},
         dismissOngoingShopSession = {},
         navigateToFirstVet = {},
+        navigateToYearInReview = {},
         markCrossSellsNotificationAsSeen = {},
         navigateToContactInfo = {},
         navigateToChipIdScreen = {},
@@ -2028,6 +2058,7 @@ private fun PreviewHomeScreenAllHomeTextTypes(
         deleteDraftClaim = {},
         dismissOngoingShopSession = {},
         navigateToFirstVet = {},
+        navigateToYearInReview = {},
         markCrossSellsNotificationAsSeen = {},
         navigateToContactInfo = {},
         navigateToChipIdScreen = {},
