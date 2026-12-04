@@ -22,6 +22,7 @@
     <item quantity="other">Submitted values</item>
   </plurals>
   <string name="A11Y_VIEW_DETAILS">View details</string>
+  <string name="A11Y_YEAR_IN_REVIEW_STORY_POSITION">Story %1$d of %2$d</string>
   <string name="ADDON_ADDED_COVERAGE">Added</string>
   <string name="ADDON_ADD_COVERAGE">Add coverage</string>
   <string name="ADDON_BADGE">Popular</string>
@@ -159,17 +160,17 @@
   <string name="CHANGE_ADDRESS_YOU_PLUS">You + %1$d</string>
   <string name="CHANGE_INSURANCE_AMOUNT_PROCESSING">Fetching insurance amount...</string>
   <string name="CHANGE_MILEAGE_CURRENT_LABEL">Current</string>
-  <string name="CHANGE_MILEAGE_EMPTY_STATE">You have no car insurance where the mileage can be changed</string>
-  <string name="CHANGE_MILEAGE_INFO_BUTTON">How far do I drive?</string>
-  <string name="CHANGE_MILEAGE_INFO_TEXT">Include all driving over a year, by everyone who drives the car. It may help to compare the odometer reading with the one from last year\'s inspection.</string>
-  <string name="CHANGE_MILEAGE_LABEL">Mileage per year</string>
-  <string name="CHANGE_MILEAGE_LOADING_STATE">Fetching mileage options...</string>
-  <string name="CHANGE_MILEAGE_NOTICE">If the car is driven further than you have chosen, the compensation can be lower in case of damage. You can change the mileage whenever you want.</string>
-  <string name="CHANGE_MILEAGE_OPTION_SUBTITLE">How far the car is driven per year</string>
+  <string name="CHANGE_MILEAGE_EMPTY_STATE">None of your insurances have mileage you can change</string>
+  <string name="CHANGE_MILEAGE_INFO_BUTTON">How is mileage calculated?</string>
+  <string name="CHANGE_MILEAGE_INFO_TEXT">Include all driving over a year, whoever\'s driving. To check, compare the odometer today with the reading from the last inspection.</string>
+  <string name="CHANGE_MILEAGE_LABEL">Mileage</string>
+  <string name="CHANGE_MILEAGE_LOADING_STATE">Getting prices…</string>
+  <string name="CHANGE_MILEAGE_NOTICE">If the car is driven further than this, a claim payout could be lower. You can update your mileage anytime.</string>
+  <string name="CHANGE_MILEAGE_OPTION_SUBTITLE">How far the car is driven each year</string>
   <string name="CHANGE_MILEAGE_OPTION_TITLE">Change mileage</string>
-  <string name="CHANGE_MILEAGE_PICKER_SUBTITLE">How far the car is driven per year, by everyone who drives it</string>
-  <string name="CHANGE_MILEAGE_SCREEN_SUBTITLE">Choose how far the car is driven per year</string>
-  <string name="CHANGE_MILEAGE_SUCCESS" formatted="false">Your mileage will be %s from %s, and your new price is %s.</string>
+  <string name="CHANGE_MILEAGE_PICKER_SUBTITLE">All driving counts, whoever\'s behind the wheel</string>
+  <string name="CHANGE_MILEAGE_SCREEN_SUBTITLE">Pick what fits best</string>
+  <string name="CHANGE_MILEAGE_SUCCESS">Your updates will be effective from %s.</string>
   <string name="CHANGE_MILEAGE_SUMMARY_FOOTER">Your new price will be charged from your next payment.</string>
   <string name="CHANGE_PAYOUT_METHOD_BUTTON_LABEL">Change payout account</string>
   <string name="CHANGE_TIER_BUTTON_TITLE">Change coverage level</string>
@@ -1124,7 +1125,7 @@
   <string name="TERMINATION_FLOW_CONFIRMATION">Your insurance will be cancelled directly</string>
   <string name="TERMINATION_FLOW_CONFIRMATION_SUBTITLE_DELETION">Your insurance will be cancelled before the activation date</string>
   <string name="TERMINATION_FLOW_CONFIRMATION_SUBTITLE_TERMINATION">Your insurance will be cancelled on %s</string>
-  <string name="TERMINATION_FLOW_CONFIRMATION_SUBTITLE_TODAY">Your insurance ends today, %s.</string>
+  <string name="TERMINATION_FLOW_CONFIRMATION_SUBTITLE_TODAY">Your insurance ends today, \n%s.</string>
   <string name="TERMINATION_FLOW_CONFIRM_BUTTON">Yes, cancel</string>
   <string name="TERMINATION_FLOW_CONFIRM_INFORMATION">Confirm your information</string>
   <string name="TERMINATION_FLOW_CONTINUE_CANCELLING">No thanks, continue</string>

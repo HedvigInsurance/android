@@ -47,6 +47,7 @@ kotlin {
       implementation(projects.dataSettingsDatastorePublic)
       implementation(projects.designSystemHedvig)
       implementation(projects.featureAddonPurchase)
+      implementation(projects.featureChangeMileage)
       implementation(projects.featureChat)
       implementation(projects.featureChipId)
       implementation(projects.featureChooseTier)
