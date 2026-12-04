@@ -697,6 +697,9 @@ type BundleYearlySavings {
   """
   bundleDiscountCoversFullPeriod: Boolean!
 }
+enum CampaignMessagePlacement {
+  FOREVER
+}
 """
 SHA-256-hashed user data for Facebook Conversions API (CAPI).
 All non-null field values are hex-encoded SHA-256 hashes of the normalized plaintext.
@@ -3426,6 +3429,7 @@ type Member {
   in service or outage announcements.
   """
   importantMessages: [MemberImportantMessage!]!
+  campaignMessages(placement: CampaignMessagePlacement!): [MemberCampaignMessage!]!
   partnerData: PartnerData
   """
   The member's email and SMS deliveries from Customer.io, newest first. Push and other delivery
@@ -3587,6 +3591,11 @@ type MemberBundleDiscountInfo {
   False if some contracts have future start dates (discount doesn't apply until all are active).
   """
   bundleDiscountCoversFullPeriod: Boolean!
+}
+type MemberCampaignMessage {
+  id: ID!
+  message: String!
+  linkInfo: LinkInfo
 }
 """
 Upcoming charge info, null in case of pending or fully settled members

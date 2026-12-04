@@ -31,6 +31,7 @@ fun EntryProviderScope<HedvigNavKey>.onboardingEntries(
   imageLoader: ImageLoader,
   openCrossSellUrl: (String) -> Boolean,
   openPrivacyPolicy: () -> Unit,
+  openUrl: (String) -> Unit,
   navigateToChipId: (contractId: String) -> Unit,
 ) {
   entry<OnboardingKey> {
@@ -40,7 +41,7 @@ fun EntryProviderScope<HedvigNavKey>.onboardingEntries(
 
   entry<OnboardingForeverKey> {
     val viewModel: ForeverViewModel = metroViewModel()
-    ForeverDestination(viewModel)
+    ForeverDestination(viewModel, openUrl)
   }
 
   entry<OnboardingStepKey> { key ->
