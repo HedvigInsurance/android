@@ -31,12 +31,14 @@ kotlin {
       implementation(projects.coreUiData)
       implementation(projects.dataContract)
       implementation(projects.dataCrossSellAfterFlow)
+      implementation(projects.dataProductVariantPublic)
       implementation(projects.featureFlags)
       implementation(projects.designSystemHedvig)
       implementation(projects.moleculePublic)
       implementation(projects.navigationCommon)
       implementation(projects.navigationCompose)
       implementation(projects.navigationCore)
+      implementation(projects.uiTiersAndAddons)
     }
     jvmTest.dependencies {
       implementation(libs.assertK)
