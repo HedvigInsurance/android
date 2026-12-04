@@ -193,7 +193,9 @@ private fun SummaryCard(params: ChangeMileageSummaryParameters, modifier: Modifi
         addAll(totalCost.discounts.map { CostBreakdownEntry(it.displayName, it.displayValue) })
       }
     },
-    displayItems = params.quote.displayItems.map { QuoteDisplayItem(it.title, it.value, null) },
+    displayItems = params.quote.displayItems.map {
+      QuoteDisplayItem(it.title, it.value, subtitle = null, previousValue = it.previousValue)
+    },
     modifier = modifier,
   )
 }

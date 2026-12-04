@@ -49,6 +49,7 @@ import com.hedvig.android.data.productvariant.ProductVariant
 import com.hedvig.android.design.system.hedvig.HedvigBottomSheet
 import com.hedvig.android.design.system.hedvig.HedvigButtonGhostWithBorder
 import com.hedvig.android.design.system.hedvig.HedvigCard
+import com.hedvig.android.design.system.hedvig.HedvigPreview
 import com.hedvig.android.design.system.hedvig.HedvigText
 import com.hedvig.android.design.system.hedvig.HedvigTextButton
 import com.hedvig.android.design.system.hedvig.HedvigTheme
@@ -57,6 +58,7 @@ import com.hedvig.android.design.system.hedvig.HorizontalItemsWithMaximumSpaceTa
 import com.hedvig.android.design.system.hedvig.Icon
 import com.hedvig.android.design.system.hedvig.LocalTextStyle
 import com.hedvig.android.design.system.hedvig.ProvideTextStyle
+import com.hedvig.android.design.system.hedvig.Surface
 import com.hedvig.android.design.system.hedvig.a11y.getPerMonthDescription
 import com.hedvig.android.design.system.hedvig.api.HedvigBottomSheetState
 import com.hedvig.android.design.system.hedvig.icon.ArrowNorthEast
@@ -86,6 +88,8 @@ data class QuoteDisplayItem(
   val title: String,
   val value: String,
   val subtitle: String?,
+  /** Shown struck through before [value] when the quote changes this row. */
+  val previousValue: String? = null,
 )
 
 @Composable
@@ -357,7 +361,7 @@ private fun QuoteDetails(
       Column(Modifier.semantics(true) {}) {
         HedvigText(stringResource(Res.string.TIER_FLOW_SUMMARY_OVERVIEW_SUBTITLE))
         for (displayItem in displayItems) {
-          InfoRow(displayItem.title, displayItem.value)
+          InfoRow(displayItem.title, displayItem.value, previousValue = displayItem.previousValue)
         }
       }
     }
@@ -513,20 +517,54 @@ private fun TotalPriceRow(premium: UiMoney, previousPremium: UiMoney?, modifier:
 }
 
 @Composable
-private fun InfoRow(leftText: String, rightText: String, modifier: Modifier = Modifier) {
+private fun InfoRow(leftText: String, rightText: String, modifier: Modifier = Modifier, previousValue: String? = null) {
   HorizontalItemsWithMaximumSpaceTaken(
     startSlot = {
       HedvigText(leftText, color = HedvigTheme.colorScheme.textSecondary)
     },
     endSlot = {
-      HedvigText(
-        text = rightText,
-        color = HedvigTheme.colorScheme.textSecondary,
-        textAlign = TextAlign.End,
-        modifier = Modifier.wrapContentWidth(Alignment.End),
-      )
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp, alignment = Alignment.End)) {
+        if (previousValue != null) {
+          val previousValueDescription = stringResource(Res.string.TALKBACK_PREVIOUSLY, previousValue)
+          HedvigText(
+            text = previousValue,
+            color = HedvigTheme.colorScheme.textSecondaryTranslucent,
+            textAlign = TextAlign.End,
+            style = LocalTextStyle.current.copy(textDecoration = TextDecoration.LineThrough),
+            modifier = Modifier.semantics { contentDescription = previousValueDescription },
+          )
+        }
+        HedvigText(
+          text = rightText,
+          color = if (previousValue != null) {
+            HedvigTheme.colorScheme.textPrimary
+          } else {
+            HedvigTheme.colorScheme.textSecondary
+          },
+          textAlign = TextAlign.End,
+          modifier = Modifier.wrapContentWidth(Alignment.End),
+        )
+      }
     },
     modifier = modifier,
     spaceBetween = 8.dp,
   )
+}
+
+@HedvigPreview
+@Composable
+private fun PreviewQuoteDetailsWithChangedRow() {
+  HedvigTheme {
+    Surface(color = HedvigTheme.colorScheme.backgroundPrimary) {
+      QuoteDetails(
+        displayItems = listOf(
+          QuoteDisplayItem("Mileage per year", "1 000 mil", null, previousValue = "1 500 mil"),
+          QuoteDisplayItem("Registration number", "ABC 123", null),
+        ),
+        insurableLimits = emptyList(),
+        documents = emptyList(),
+        modifier = Modifier.padding(16.dp),
+      )
+    }
+  }
 }
