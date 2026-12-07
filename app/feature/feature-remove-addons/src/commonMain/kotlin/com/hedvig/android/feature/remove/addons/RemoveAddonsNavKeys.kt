@@ -48,15 +48,16 @@ internal data class RemoveAddonSubmitSuccessKey(val activationDate: LocalDate) :
 internal data object RemoveAddonSubmitFailureKey : HedvigNavKey
 
 /**
- * The flow's exit anchor: [RemoveAddonsKey] when the insurance picker was shown, or
+ * The flow's exit anchor: [RemoveAddonsKey] when the insurance picker was shown,
  * [ChooseAddonToRemoveKey] when the flow was seeded with an insuranceId (the anchor having popped
- * itself during the jump to the addon picker).
+ * itself during the jump to the addon picker), or [RemoveAddonSummaryKey] when the addon picker also
+ * popped itself because there was a single removable addon.
  */
 internal fun Backstack.popUpToRemoveAddonAnchor(inclusive: Boolean) {
-  if (findLastOrNull<RemoveAddonsKey>() != null) {
-    popUpTo<RemoveAddonsKey>(inclusive)
-  } else {
-    popUpTo<ChooseAddonToRemoveKey>(inclusive)
+  when {
+    findLastOrNull<RemoveAddonsKey>() != null -> popUpTo<RemoveAddonsKey>(inclusive)
+    findLastOrNull<ChooseAddonToRemoveKey>() != null -> popUpTo<ChooseAddonToRemoveKey>(inclusive)
+    else -> popUpTo<RemoveAddonSummaryKey>(inclusive)
   }
 }
 
