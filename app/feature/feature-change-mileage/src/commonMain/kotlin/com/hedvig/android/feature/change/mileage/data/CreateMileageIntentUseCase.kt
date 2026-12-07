@@ -8,6 +8,7 @@ import com.hedvig.android.core.common.di.AppScope
 import com.hedvig.android.core.uidata.ItemCost
 import com.hedvig.android.logger.LogPriority
 import com.hedvig.android.logger.logcat
+import com.hedvig.android.ui.tiersandaddons.CostBreakdownEntry
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import octopus.feature.changemileage.ChangeMileageCreateIntentMutation
@@ -47,6 +48,7 @@ internal class CreateMileageIntentUseCaseImpl(
               displayName = quote.displayName,
               isCurrent = quote.isCurrent,
               totalCost = ItemCost.fromItemCostFragment(quote.totalCost),
+              costBreakdown = quote.costBreakdown.map { CostBreakdownEntry(it.displayName, it.displayValue) },
               displayItems = quote.displayItems.map {
                 MileageDisplayItem(it.displayTitle, it.displayValue, it.previousDisplayValue)
               },

@@ -2,6 +2,7 @@ package com.hedvig.android.feature.change.mileage.data
 
 import com.hedvig.android.core.uidata.ItemCost
 import com.hedvig.android.data.contract.ContractGroup
+import com.hedvig.android.ui.tiersandaddons.CostBreakdownEntry
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
@@ -25,6 +26,7 @@ internal data class MileageQuote(
   val displayName: String,
   val isCurrent: Boolean,
   val totalCost: ItemCost,
+  val costBreakdown: List<CostBreakdownEntry>,
   val displayItems: List<MileageDisplayItem>,
 )
 

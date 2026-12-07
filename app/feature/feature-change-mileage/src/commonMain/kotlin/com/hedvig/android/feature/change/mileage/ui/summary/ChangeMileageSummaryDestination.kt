@@ -185,14 +185,7 @@ private fun SummaryCard(params: ChangeMileageSummaryParameters, modifier: Modifi
     ),
     premium = totalCost.monthlyNet,
     previousPremium = totalCost.monthlyGross.takeIf { it != totalCost.monthlyNet },
-    costBreakdown = if (totalCost.discounts.isEmpty()) {
-      emptyList()
-    } else {
-      buildList {
-        add(CostBreakdownEntry(params.contractDisplayName, totalCost.monthlyGross))
-        addAll(totalCost.discounts.map { CostBreakdownEntry(it.displayName, it.displayValue) })
-      }
-    },
+    costBreakdown = params.quote.costBreakdown,
     displayItems = params.quote.displayItems.map {
       QuoteDisplayItem(it.title, it.value, subtitle = null, previousValue = it.previousValue)
     },
@@ -222,6 +215,10 @@ private fun PreviewChangeMileageSummaryScreenWithDiscount() {
             explanation = "",
           ),
         ),
+      ),
+      costBreakdown = listOf(
+        CostBreakdownEntry("Bilförsäkring Helförsäkring", "371 kr/mån"),
+        CostBreakdownEntry("Bundle discount 20%", "-74 kr/mån"),
       ),
     ),
   )

@@ -457,6 +457,7 @@ internal val previewQuotes: List<MileageQuote> = listOf(
     displayName = name,
     isCurrent = index == 1,
     totalCost = previewCost(price),
+    costBreakdown = emptyList(),
     displayItems = listOf(
       MileageDisplayItem("Körsträcka per år", name, if (index == 1) null else "1 500 mil"),
       MileageDisplayItem("Registreringsnummer", "ABC 123", null),
