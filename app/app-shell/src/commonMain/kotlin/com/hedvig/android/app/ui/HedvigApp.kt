@@ -51,6 +51,7 @@ import com.hedvig.android.app.navigation.shouldFadeThrough
 import com.hedvig.android.app.navigation.withHedvigContentKeys
 import com.hedvig.android.app.urihandler.AuthorizationCodeUriHandler
 import com.hedvig.android.app.urihandler.DeepLinkFirstUriHandler
+import com.hedvig.android.app.urihandler.openRecommendedAddon
 import com.hedvig.android.auth.AuthStatus
 import com.hedvig.android.auth.AuthTokenService
 import com.hedvig.android.auth.LogoutUseCase
@@ -172,9 +173,18 @@ fun HedvigApp(
           scope = scope,
         )
       }
+      val openRecommendedAddon: (deepLink: String, attributedTo: AddonBannerSource) -> Unit = { deepLink, source ->
+        backstackController.openRecommendedAddon(
+          deepLink,
+          source,
+          deepLinkMatcher::match,
+          authorizationCodeUriHandler::openUri,
+        )
+      }
       CrossSellSheet(
         isInScreenEligibleForCrossSells = hedvigAppState.isInScreenEligibleForCrossSells,
         onCrossSellClick = authorizationCodeUriHandler::tryOpenUri,
+        onRecommendedAddonClick = { openRecommendedAddon(it, AddonBannerSource.AFTER_FINISHING_SUCCESSFUL_FLOW) },
         onAddonClick = { eligibleInsuranceIds ->
           backstackController.add(
             AddonPurchaseKey(
@@ -240,6 +250,7 @@ fun HedvigApp(
                           appHost = appHost,
                           openUrl = authorizationCodeUriHandler::openUri,
                           openCrossSellUrl = authorizationCodeUriHandler::tryOpenUri,
+                          openRecommendedAddon = openRecommendedAddon,
                           imageLoader = imageLoader,
                           languageService = languageService,
                           hedvigBuildConstants = hedvigBuildConstants,

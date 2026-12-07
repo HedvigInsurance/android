@@ -8,6 +8,7 @@ import com.hedvig.android.core.datastore.DeviceIdFetcher
 import com.hedvig.android.language.Language
 import com.hedvig.android.language.LanguageService
 import com.hedvig.android.network.clients.AccessTokenFetcher
+import com.hedvig.android.network.clients.NetworkLogPolicy
 import com.hedvig.android.network.clients.NoopExtraKtorClientConfiguration
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
@@ -18,6 +19,7 @@ import io.ktor.client.engine.mock.respondOk
 import io.ktor.client.request.get
 import io.ktor.http.HttpHeaders
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.test.Test
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +33,20 @@ class NetworkMetroProvidersTest {
     authenticatedClient(engine, AccessTokenFetcher { "token" }).get("https://example.com")
 
     assertThat(engine.requestHistory.single().headers["hedvig-device-id"]).isEqualTo("device-id")
+  }
+
+  @Test
+  fun `every request sends the device's time zone`() = runTest {
+    val engine = MockEngine { respondOk() }
+    val original = TimeZone.getDefault()
+    TimeZone.setDefault(TimeZone.getTimeZone("America/Sao_Paulo"))
+    try {
+      authenticatedClient(engine, AccessTokenFetcher { null }).get("https://example.com")
+    } finally {
+      TimeZone.setDefault(original)
+    }
+
+    assertThat(engine.requestHistory.single().headers["Hedvig-TimeZone"]).isEqualTo("America/Sao_Paulo")
   }
 
   @Test
@@ -63,6 +79,7 @@ class NetworkMetroProvidersTest {
       engineFactory = object : HttpClientEngineFactory<HttpClientEngineConfig> {
         override fun create(block: HttpClientEngineConfig.() -> Unit): HttpClientEngine = engine
       },
+      networkLogPolicy = NetworkLogPolicy(logsHttpBodies = false, logsGraphqlData = false, logsGraphqlErrors = true),
     )
     return object : NetworkMetroProviders {}.provideHttpClient(baseHttpClient, accessTokenFetcher)
   }

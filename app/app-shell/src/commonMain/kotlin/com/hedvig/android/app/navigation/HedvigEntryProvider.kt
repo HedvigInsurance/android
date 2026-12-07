@@ -42,6 +42,7 @@ import com.hedvig.android.feature.help.center.navigation.HelpCenterKey
 import com.hedvig.android.feature.home.home.navigation.homeEntries
 import com.hedvig.android.feature.imageviewer.navigation.ImageViewerKey
 import com.hedvig.android.feature.imageviewer.navigation.imageViewerEntries
+import com.hedvig.android.feature.importantmessages.ui.PublicImportantMessages
 import com.hedvig.android.feature.insurance.certificate.navigation.InsuranceEvidenceKey
 import com.hedvig.android.feature.insurance.certificate.navigation.insuranceEvidenceEntries
 import com.hedvig.android.feature.insurances.data.CancelInsuranceData
@@ -104,6 +105,7 @@ internal fun EntryProviderScope<HedvigNavKey>.hedvigEntryProvider(
   appHost: AppHost,
   openUrl: (String) -> Unit,
   openCrossSellUrl: (String) -> Boolean,
+  openRecommendedAddon: (deepLink: String, AddonBannerSource) -> Unit,
   imageLoader: ImageLoader,
   languageService: LanguageService,
   hedvigBuildConstants: HedvigBuildConstants,
@@ -152,6 +154,7 @@ internal fun EntryProviderScope<HedvigNavKey>.hedvigEntryProvider(
     hedvigBuildConstants = hedvigBuildConstants,
     externalNavigator = externalNavigator,
     openUrl = openUrl,
+    openMessageLink = appHost.uriHandler::openUri,
   )
   addHomeEntries(
     backstack = backstack,
@@ -161,6 +164,7 @@ internal fun EntryProviderScope<HedvigNavKey>.hedvigEntryProvider(
     imageLoader = imageLoader,
     openUrl = openUrl,
     openCrossSellUrl = openCrossSellUrl,
+    openRecommendedAddon = openRecommendedAddon,
     onNavigateToImageViewer = onNavigateToImageViewer,
     navigateToNewConversation = navigateToNewConversation,
     navigateToConversation = navigateToConversation,
@@ -261,6 +265,7 @@ private fun EntryProviderScope<HedvigNavKey>.addLoginEntries(
   hedvigBuildConstants: HedvigBuildConstants,
   externalNavigator: ExternalNavigator,
   openUrl: (String) -> Unit,
+  openMessageLink: (String) -> Unit,
 ) {
   loginEntries(
     backstack = backstack,
@@ -272,6 +277,12 @@ private fun EntryProviderScope<HedvigNavKey>.addLoginEntries(
       scope.launch {
         backstack.setLoggedIn(memberIdService.getMemberId().first())
       }
+    },
+    publicImportantMessages = { reloadKey, modifier ->
+      // The host's own handler, not the deep link matcher, which would stash a matched link until after login. It opens
+      // a web link outside the app, except one on a Hedvig deep link host, which comes back into the app and also
+      // waits for login.
+      PublicImportantMessages(reloadKey = reloadKey, openUrl = openMessageLink, modifier = modifier)
     },
   )
 }
@@ -285,6 +296,7 @@ private fun EntryProviderScope<HedvigNavKey>.addHomeEntries(
   imageLoader: ImageLoader,
   openUrl: (String) -> Unit,
   openCrossSellUrl: (String) -> Boolean,
+  openRecommendedAddon: (deepLink: String, AddonBannerSource) -> Unit,
   onNavigateToImageViewer: (imageUrl: String, cacheKey: String) -> Unit,
   navigateToNewConversation: () -> Unit,
   navigateToConversation: (String) -> Unit,
@@ -329,6 +341,7 @@ private fun EntryProviderScope<HedvigNavKey>.addHomeEntries(
     openAppSettings = externalNavigator::openAppSettings,
     openUrl = openUrl,
     openCrossSellUrl = openCrossSellUrl,
+    openRecommendedAddon = openRecommendedAddon,
     imageLoader = imageLoader,
     navigateToAddonPurchaseFlow = navigateToAddonPurchaseFlow,
   )

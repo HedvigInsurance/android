@@ -1,3 +1,4 @@
+import com.hedvig.android.registerUmbrellaClasspathGuard
 import org.gradle.api.internal.catalog.DelegatingProjectDependency
 import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 
@@ -14,14 +15,17 @@ kotlin {
   }
   val frameworkName = "HedvigShared"
   val xcf = XCFramework(frameworkName)
-  // Only what iOS calls: the auth client and the logger. Everything a module here reaches through
-  // its public API is linked into the framework, so exporting a module iOS does not use only adds
-  // bytes and header surface (network-clients alone dragged Apollo, Arrow and Okio in, ~2.9 MB).
+  // Only what iOS calls: the auth client, the logger and the holder with the read failures. A module
+  // with reads for iOS is added here, and nothing else changes. Everything a module here reaches
+  // through its public API is linked into the framework, so exporting a module iOS does not use only
+  // adds bytes and header surface (network-clients alone dragged Apollo, Arrow and Okio in, ~2.9 MB).
   // Keep this list free of Compose UI: one such export pulls Skiko and ~70 MB of Skia, ICU and
   // HarfBuzz into the iOS app. iOS builds its UI natively. Every other KMP module keeps compiling
   // for iOS under the convention plugin, so re-exporting one later is a one-line change here.
   val projectsToExport: List<DelegatingProjectDependency> = listOf(
     projects.authlib,
+    projects.dataImportantMessages,
+    projects.iosDataBridge,
     projects.loggingPublic,
   )
   listOf(
@@ -47,5 +51,23 @@ kotlin {
         api(projectToExport)
       }
     }
+    nativeMain.dependencies {
+      implementation(libs.apollo.runtime)
+      implementation(projects.coreBuildConstants)
+      implementation(projects.coreCommonPublic)
+      implementation(projects.coreDatastorePublic)
+      implementation(projects.languageCore)
+      implementation(projects.networkClients)
+      implementation(projects.trackingCore)
+    }
+    nativeTest.dependencies {
+      implementation(libs.assertK)
+      implementation(libs.ktor.client.mock)
+      implementation(projects.apolloCore)
+      implementation(projects.apolloNetworkCacheManager)
+      implementation(projects.dataPayingMember)
+    }
   }
 }
+
+registerUmbrellaClasspathGuard()

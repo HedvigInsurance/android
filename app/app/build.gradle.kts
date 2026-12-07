@@ -26,7 +26,7 @@ android {
     applicationId = "com.hedvig"
 
     versionCode = 43
-    versionName = "14.6.4"
+    versionName = "14.7.0"
   }
 
   androidResources {
@@ -179,6 +179,7 @@ dependencies {
   implementation(projects.dataConversations)
   implementation(projects.dataCrossSellAfterClaimClosed)
   implementation(projects.dataCrossSellAfterFlow)
+  implementation(projects.dataImportantMessages)
   implementation(projects.dataPayingMember)
   implementation(projects.dataProductVariantPublic)
   implementation(projects.dataSettingsDatastorePublic)
@@ -212,6 +213,7 @@ dependencies {
   implementation(projects.featureHelpCenterNavigation)
   implementation(projects.featureHome)
   implementation(projects.featureImageViewer)
+  implementation(projects.featureImportantMessages)
   implementation(projects.featureInsuranceCertificate)
   implementation(projects.featureInsurances)
   implementation(projects.featureLogin)

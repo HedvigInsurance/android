@@ -61,6 +61,7 @@ private data class TestTerminateInsuranceKey(
 @Serializable
 private data class TestContractDetailKey(
   @SerialName("contractId") val contractId: String,
+  @SerialName("destination") val destination: String? = null,
 ) : HedvigNavKey
 
 /** A key whose only field is an in-app flag: no deep link can supply it, so it has to default. */
@@ -82,7 +83,12 @@ private fun matcher(): HedvigDeepLinkMatcher = HedvigDeepLinkMatcher(
     addAll(uriDeepLinkMatchers(listOf("$HOST/claim-details?claimId={claimId}"), TestClaimDetailsKey.serializer()))
     // insurances + contract-without-id both resolve to insurances; contract-with-id is separate
     addAll(uriDeepLinkMatchers(listOf("$HOST/insurances", "$HOST/contract"), TestInsurancesKey.serializer()))
-    addAll(uriDeepLinkMatchers(listOf("$HOST/contract?contractId={contractId}"), TestContractDetailKey.serializer()))
+    addAll(
+      uriDeepLinkMatchers(
+        listOf("$HOST/contract?contractId={contractId}&destination={destination}"),
+        TestContractDetailKey.serializer(),
+      ),
+    )
     addAll(
       uriDeepLinkMatchers(
         listOf("$HOST/edit-coinsured", "$HOST/edit-coinsured?contractId={contractId}"),
@@ -181,6 +187,38 @@ open class HedvigDeepLinkMatcherTest {
   @Test fun contract_withId_prefersContractDetail() {
     // Both /contract (exact) and /contract?contractId= match; the arg-bearing result wins.
     assertEquals(TestContractDetailKey("c-55"), matcher().match("$HOST/contract?contractId=c-55"))
+  }
+
+  @Test fun contract_withDestination_extractsDestination() {
+    assertEquals(
+      TestContractDetailKey("c-55", destination = "documents"),
+      matcher().match("$HOST/contract?contractId=c-55&destination=documents"),
+    )
+  }
+
+  @Test fun contract_withUnknownDestination_stillMatchesContractDetail() {
+    assertEquals(
+      TestContractDetailKey("c-55", destination = "nonsense"),
+      matcher().match("$HOST/contract?contractId=c-55&destination=nonsense"),
+    )
+  }
+
+  @Test fun contract_withEmptyDestination_stillMatchesContractDetail() {
+    assertEquals(
+      TestContractDetailKey("c-55", destination = ""),
+      matcher().match("$HOST/contract?contractId=c-55&destination="),
+    )
+  }
+
+  @Test fun contract_withDestinationBeforeContractId_extractsBoth() {
+    assertEquals(
+      TestContractDetailKey("c-55", destination = "coverage"),
+      matcher().match("$HOST/contract?destination=coverage&contractId=c-55"),
+    )
+  }
+
+  @Test fun contract_withDestinationButNoId_fallsBackToInsurances() {
+    assertEquals(TestInsurancesKey, matcher().match("$HOST/contract?destination=documents"))
   }
 
   @Test fun insurances_matchesInsurances() {

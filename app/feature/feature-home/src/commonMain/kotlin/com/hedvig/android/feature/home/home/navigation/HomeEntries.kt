@@ -9,6 +9,8 @@ import com.hedvig.android.data.coinsured.CoInsuredFlowType
 import com.hedvig.android.feature.home.home.ui.FirstVetDestination
 import com.hedvig.android.feature.home.home.ui.HomeDestination
 import com.hedvig.android.feature.home.home.ui.HomeViewModel
+import com.hedvig.android.feature.home.yearinreview.ui.YearInReviewDestination
+import com.hedvig.android.feature.home.yearinreview.ui.YearInReviewViewModel
 import com.hedvig.android.memberquickactions.InnerHelpCenterDestination
 import com.hedvig.android.memberquickactions.QuickLinkDestination
 import com.hedvig.android.navigation.common.HedvigNavKey
@@ -37,6 +39,7 @@ fun EntryProviderScope<HedvigNavKey>.homeEntries(
   openAppSettings: () -> Unit,
   openUrl: (String) -> Unit,
   openCrossSellUrl: (String) -> Boolean,
+  openRecommendedAddon: (deepLink: String, AddonBannerSource) -> Unit,
   imageLoader: ImageLoader,
   navigateToAddonPurchaseFlow: (List<String>, AddonBannerSource) -> Unit,
 ) {
@@ -66,8 +69,10 @@ fun EntryProviderScope<HedvigNavKey>.homeEntries(
       },
       openUrl = openUrl,
       openCrossSellUrl = openCrossSellUrl,
+      openRecommendedAddon = openRecommendedAddon,
       openAppSettings = openAppSettings,
       navigateToFirstVet = dropUnlessResumed { sections -> navigateToFirstVet(sections) },
+      navigateToYearInReview = dropUnlessResumed { backstack.add(YearInReviewKey) },
       navigateToContactInfo = dropUnlessResumed {
         navigateToContactInfo()
       },
@@ -77,6 +82,15 @@ fun EntryProviderScope<HedvigNavKey>.homeEntries(
       navigateToAddonPurchaseFlow = dropUnlessResumed { ids: List<String>, source: AddonBannerSource ->
         navigateToAddonPurchaseFlow(ids, source)
       },
+    )
+  }
+  entry<YearInReviewKey> {
+    val viewModel: YearInReviewViewModel = metroViewModel()
+    YearInReviewDestination(
+      viewModel = viewModel,
+      imageLoader = imageLoader,
+      openUrl = openUrl,
+      close = backstack::popBackstack,
     )
   }
   entry<FirstVetKey> { key ->

@@ -8,6 +8,7 @@ import dev.zacsweers.metro.SingleIn
 
 interface HedvigDeepLinkContainer {
   val home: List<String> // Home destination, the start destination of the app
+  val yearInReview: List<String> // The year in review stories, opened from home
   val helpCenter: List<String> // The help center root screen
   val helpCenterCommonTopic: List<String> // A common topic inside the help center
   val helpCenterQuestion: List<String> // A specific question inside the help center
@@ -23,7 +24,11 @@ interface HedvigDeepLinkContainer {
    */
   val contractWithoutContractId: List<String>
 
-  // A specific contract destination with a contractId. If none match, an empty screen is shown
+  /**
+   * A specific contract destination with a contractId. If none match, an empty screen is shown.
+   * The optional `destination` (`overview`, `coverage` or `documents`) picks the tab it opens on; a missing or unknown
+   * value opens `overview`.
+   */
   val contract: List<String>
 
   // No contractId, either a screen with a list or redirect further
@@ -117,6 +122,10 @@ internal class HedvigDeepLinkContainerImpl(
     "$baseDeepLinkDomain/help-center/question?id={id}"
   }
 
+  override val yearInReview: List<String> = baseDeepLinkDomains.map { baseDeepLinkDomain ->
+    "$baseDeepLinkDomain/year-in-review"
+  }
+
   override val puppyGuide: List<String> = baseDeepLinkDomains.map { baseDeepLinkDomain ->
     "$baseDeepLinkDomain/puppy-guide"
   }
@@ -131,7 +140,7 @@ internal class HedvigDeepLinkContainerImpl(
     "$baseDeepLinkDomain/contract"
   }
   override val contract: List<String> = baseDeepLinkDomains.map { baseDeepLinkDomain ->
-    "$baseDeepLinkDomain/contract?contractId={contractId}"
+    "$baseDeepLinkDomain/contract?contractId={contractId}&destination={destination}"
   }
   override val editCoInsuredWithoutContractId: List<String> = baseDeepLinkDomains.map { baseDeepLinkDomain ->
     "$baseDeepLinkDomain/edit-coinsured"

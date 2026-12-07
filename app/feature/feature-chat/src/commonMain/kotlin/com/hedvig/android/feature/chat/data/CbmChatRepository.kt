@@ -4,6 +4,7 @@ import androidx.room.RoomDatabase
 import arrow.core.Either
 import arrow.core.Either.Left
 import arrow.core.Either.Right
+import arrow.core.left
 import arrow.core.raise.Raise
 import arrow.core.raise.either
 import arrow.core.raise.ensureNotNull
@@ -95,6 +96,8 @@ internal class CbmChatRepositoryImpl(
   private val contentResolver: ChatContentResolver,
   private val clock: Clock,
 ) : CbmChatRepository {
+  private val retryGuard = MessageRetryGuard()
+
   override suspend fun createConversation(conversationId: Uuid): Either<ErrorMessage, Info> {
     return either {
       apolloClient
@@ -191,6 +194,18 @@ internal class CbmChatRepositoryImpl(
   }
 
   override suspend fun retrySendMessage(
+    conversationId: Uuid,
+    messageId: String,
+  ): Either<MessageSendError, CbmChatMessage> {
+    return retryGuard.runUnlessInFlight(messageId) {
+      retrySendFailedMessage(conversationId, messageId)
+    } ?: run {
+      logcat { "Ignored a retry of message $messageId, which is already being sent" }
+      ErrorMessage("Message is already being sent").toMessageSendError().left()
+    }
+  }
+
+  private suspend fun retrySendFailedMessage(
     conversationId: Uuid,
     messageId: String,
   ): Either<MessageSendError, CbmChatMessage> {
