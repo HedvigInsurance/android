@@ -129,32 +129,6 @@ fun HedvigLiquidGlassButton(
   }
 }
 
-/** A [HedvigLiquidGlassButton] whose label is arbitrary [content], such as an icon followed by text. */
-@Composable
-fun HedvigLiquidGlassButton(
-  onClick: () -> Unit,
-  enabled: Boolean,
-  modifier: Modifier = Modifier,
-  glassStyle: ButtonDefaults.LiquidGlassButtonStyle = ButtonDefaults.LiquidGlassButtonStyle.Tinted,
-  interactionSource: MutableInteractionSource? = null,
-  border: Color? = null,
-  onClickLabel: String? = null,
-  content: @Composable RowScope.() -> Unit,
-) {
-  ButtonImpl(
-    onClick = onClick,
-    enabled = enabled,
-    modifier = modifier,
-    style = glassStyle.style,
-    size = Size.LiquidGlass,
-    interactionSource = interactionSource,
-    border = border,
-    onClickLabel = onClickLabel,
-    isLoading = false,
-    content = content,
-  )
-}
-
 /** The label slot shared by [HedvigButton] and [HedvigLiquidGlassButton], including the loading swap. */
 @Composable
 private fun ButtonLabel(text: String, isLoading: Boolean, buttonColors: ButtonColors) {
