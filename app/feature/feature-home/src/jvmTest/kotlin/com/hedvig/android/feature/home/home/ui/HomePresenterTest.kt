@@ -34,6 +34,7 @@ import com.hedvig.android.feature.home.home.data.GetHomeDataUseCase
 import com.hedvig.android.feature.home.home.data.HomeData
 import com.hedvig.android.feature.home.home.data.OngoingShopSession
 import com.hedvig.android.feature.home.home.data.SeenImportantMessagesStorageImpl
+import com.hedvig.android.feature.home.yearinreview.data.IsYearInReviewAvailableUseCase
 import com.hedvig.android.logger.TestLogcatLoggingRule
 import com.hedvig.android.memberquickactions.GetMemberQuickActionsUseCase
 import com.hedvig.android.memberquickactions.QuickAction
@@ -119,6 +120,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
 
@@ -139,6 +141,43 @@ internal class HomePresenterTest {
   }
 
   @Test
+  fun `refreshing checks again from the network whether the year in review is available`() = runTest {
+    val getHomeDataUseCase = TestGetHomeDataUseCase()
+    val isYearInReviewAvailableUseCase = FakeIsYearInReviewAvailableUseCase { forceNetworkFetch -> forceNetworkFetch }
+    val homePresenter = HomePresenter(
+      getHomeDataUseCase,
+      SeenImportantMessagesStorageImpl(),
+      FakeCrossSellHomeNotificationService(),
+      ApplicationScope(backgroundScope),
+      false,
+      TestDeleteClaimIntentDraftUseCase(),
+      FakeGetMemberQuickActionsUseCase(emptyList<QuickAction>().right()),
+      FakeDismissedShopSessionsStorage(),
+      FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
+      FakeEventTrackingClient(),
+      isYearInReviewAvailableUseCase,
+      TestClock(),
+    )
+
+    homePresenter.test(HomeUiState.Loading) {
+      assertThat(awaitItem()).isEqualTo(HomeUiState.Loading)
+      getHomeDataUseCase.responseTurbine.add(someIrrelevantHomeDataInstance.right())
+      assertThat(awaitItem()).isInstanceOf<HomeUiState.Success>()
+        .prop(HomeUiState.Success::isYearInReviewAvailable)
+        .isFalse()
+
+      sendEvent(HomeEvent.RefreshData)
+      getHomeDataUseCase.responseTurbine.add(someIrrelevantHomeDataInstance.right())
+      while (true) {
+        val item = awaitItem()
+        if (item is HomeUiState.Success && item.isYearInReviewAvailable) break
+      }
+      assertThat(isYearInReviewAvailableUseCase.forceNetworkFetches).isEqualTo(listOf(false, true))
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
   fun `getting a failed response and retrying, should result in a successful state`() = runTest {
     val getHomeDataUseCase = TestGetHomeDataUseCase()
     val homePresenter = HomePresenter(
@@ -152,6 +191,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
 
@@ -183,6 +223,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
 
@@ -269,6 +310,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
     val addonOnlyCrossSells = CrossSellSheetData(null, listOf(), testAddon)
@@ -319,6 +361,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       clock,
     )
     val addonOnlyCrossSells = CrossSellSheetData(null, listOf(), testAddon)
@@ -367,6 +410,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
 
@@ -427,6 +471,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
 
@@ -457,6 +502,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
 
@@ -501,6 +547,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
 
@@ -557,6 +604,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
     val firstVet = FirstVetSection(
@@ -620,6 +668,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
     val crossSell = CrossSell(
@@ -692,6 +741,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
     homePresenter.test(HomeUiState.Loading) {
@@ -747,6 +797,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
     homePresenter.test(HomeUiState.Loading) {
@@ -802,6 +853,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
     val otherCrossSell = CrossSell(
@@ -844,6 +896,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
     homePresenter.test(HomeUiState.Loading) {
@@ -877,6 +930,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
     homePresenter.test(HomeUiState.Loading) {
@@ -909,6 +963,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
     homePresenter.test(HomeUiState.Loading) {
@@ -937,6 +992,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       eventTrackingClient,
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
     val offerUrl =
@@ -974,6 +1030,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       eventTrackingClient,
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
     val offerUrl =
@@ -1028,6 +1085,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
     homePresenter.test(HomeUiState.Loading) {
@@ -1058,6 +1116,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(memberType.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
     homePresenter.test(HomeUiState.Loading) {
@@ -1085,6 +1144,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(ErrorMessage().left()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
     homePresenter.test(HomeUiState.Loading) {
@@ -1153,6 +1213,7 @@ internal class HomePresenterTest {
       FakeDismissedShopSessionsStorage(),
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
 
@@ -1192,6 +1253,7 @@ internal class HomePresenterTest {
       dismissedShopSessionsStorage,
       FakeGetMemberTypeUseCase(MemberType.STANDARD_MEMBER.right()),
       FakeEventTrackingClient(),
+      FakeIsYearInReviewAvailableUseCase(),
       TestClock(),
     )
 
@@ -1262,5 +1324,16 @@ private class TestDeleteClaimIntentDraftUseCase : DeleteClaimIntentDraftUseCase 
   override suspend fun invoke(id: String): Either<ErrorMessage, Unit> {
     deletedIdsTurbine.add(id)
     return result
+  }
+}
+
+private class FakeIsYearInReviewAvailableUseCase(
+  private val isAvailable: (forceNetworkFetch: Boolean) -> Boolean = { false },
+) : IsYearInReviewAvailableUseCase {
+  val forceNetworkFetches = mutableListOf<Boolean>()
+
+  override fun invoke(forceNetworkFetch: Boolean): Flow<Boolean> {
+    forceNetworkFetches += forceNetworkFetch
+    return flowOf(isAvailable(forceNetworkFetch))
   }
 }

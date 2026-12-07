@@ -19,12 +19,22 @@ data class AddonPurchaseKey(
 /**
  * Deep-link entry for the travel/car addon flow. The URI → key mapping (path-derived [source] and
  * the optional `contractId` query param) is resolved by the centralized deep-link matcher in `:app`.
+ * [source] drives which insurances the triage screen fetches and which error it shows. [analyticsSource] is never part
+ * of the URI and only changes how the purchase is attributed. It is set when an in-app surface opens the deep link and
+ * wants the purchase attributed to itself.
  */
 @Serializable
 data class TravelAddonTriageKey(
   val source: AddonBannerSource,
   val contractId: String?,
+  val analyticsSource: AddonBannerSource? = null,
 ) : HedvigNavKey
+
+internal fun TravelAddonTriageKey.toAddonPurchaseKey(insuranceIds: List<String>): AddonPurchaseKey = AddonPurchaseKey(
+  insuranceIds = insuranceIds,
+  preselectedAddonDisplayName = null,
+  source = analyticsSource ?: source,
+)
 
 @Serializable
 internal data class CustomizeAddonKey(
