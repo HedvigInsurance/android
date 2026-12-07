@@ -43,7 +43,7 @@ class ChangeMileagePresenterTest {
         prop(ChangeMileageUiState.Success::isLowerThanCurrentSelected).isFalse()
       }
       sendEvent(ChangeMileageEvent.Continue)
-      sendEvent(ChangeMileageEvent.SelectQuote(testIntent.quotes.indexOf(lowerQuote)))
+      sendEvent(ChangeMileageEvent.SelectQuote(lowerQuote.id))
       assertThat(awaitItem()).isInstanceOf(ChangeMileageUiState.Success::class).apply {
         prop(ChangeMileageUiState.Success::selectedQuote).isEqualTo(lowerQuote)
         prop(ChangeMileageUiState.Success::isLowerThanCurrentSelected).isTrue()

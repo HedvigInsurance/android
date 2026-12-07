@@ -11,7 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -116,7 +116,7 @@ private fun ChangeMileageScreen(
   navigateUp: () -> Unit,
   popBackstack: () -> Unit,
   reload: () -> Unit,
-  onSelectQuote: (quoteIndex: Int) -> Unit,
+  onSelectQuote: (quoteId: String?) -> Unit,
   onContinue: () -> Unit,
 ) {
   when (uiState) {
@@ -170,7 +170,7 @@ private fun ChangeMileageSuccessScreen(
   uiState: ChangeMileageUiState.Success,
   navigateUp: () -> Unit,
   popBackstack: () -> Unit,
-  onSelectQuote: (quoteIndex: Int) -> Unit,
+  onSelectQuote: (quoteId: String?) -> Unit,
   onContinue: () -> Unit,
 ) {
   val howFarDoIDriveSheetState = rememberHedvigBottomSheetState<Unit>()
@@ -255,7 +255,7 @@ private fun ChangeMileageSuccessScreen(
 @Composable
 private fun MileageCustomizationCard(
   uiState: ChangeMileageUiState.Success,
-  onSelectQuote: (quoteIndex: Int) -> Unit,
+  onSelectQuote: (quoteId: String?) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   MileageCard(modifier) {
@@ -284,9 +284,9 @@ private fun MileageCustomizationCard(
     ) { onDismissRequest ->
       MileagePickerDialogContent(
         quotes = uiState.quotes,
-        initiallySelectedQuoteIndex = uiState.selectedQuoteIndex,
-        onConfirm = { quoteIndex ->
-          onSelectQuote(quoteIndex)
+        initiallySelectedQuoteId = uiState.selectedQuoteId,
+        onConfirm = { quoteId ->
+          onSelectQuote(quoteId)
           onDismissRequest()
         },
         onCancel = onDismissRequest,
@@ -343,11 +343,11 @@ private fun MileageCustomizationCard(
 @Composable
 private fun MileagePickerDialogContent(
   quotes: List<MileageQuote>,
-  initiallySelectedQuoteIndex: Int,
-  onConfirm: (quoteIndex: Int) -> Unit,
+  initiallySelectedQuoteId: String?,
+  onConfirm: (quoteId: String?) -> Unit,
   onCancel: () -> Unit,
 ) {
-  var selectedQuoteIndex by rememberSaveable { mutableIntStateOf(initiallySelectedQuoteIndex) }
+  var selectedQuoteId by rememberSaveable { mutableStateOf(initiallySelectedQuoteId) }
   Column(Modifier.verticalScroll(rememberScrollState())) {
     Spacer(Modifier.height(16.dp))
     HedvigText(
@@ -366,18 +366,18 @@ private fun MileagePickerDialogContent(
     Spacer(Modifier.height(24.dp))
     val currentLabel = stringResource(Res.string.CHANGE_MILEAGE_CURRENT_LABEL)
     RadioGroup(
-      options = quotes.mapIndexed { index, quote ->
+      options = quotes.map { quote ->
         RadioOption(
-          id = RadioOptionId(index.toString()),
+          id = quote.radioOptionId(),
           text = quote.displayName,
           label = currentLabel.takeIf { quote.isCurrent },
         )
       },
-      selectedOption = RadioOptionId(selectedQuoteIndex.toString()),
-      onRadioOptionSelected = { selectedQuoteIndex = it.id.toInt() },
+      selectedOption = quotes.first { it.id == selectedQuoteId }.radioOptionId(),
+      onRadioOptionSelected = { option -> selectedQuoteId = quotes.first { it.radioOptionId() == option }.id },
       style = RadioGroupStyle.LeftAligned,
       textEndContent = { id ->
-        val quote = quotes[id.id.toInt()]
+        val quote = quotes.first { it.radioOptionId() == id }
         HighlightLabel(
           labelText = stringResource(Res.string.OFFER_COST_AND_PREMIUM_PERIOD_ABBREVIATION, quote.totalCost.monthlyNet),
           size = HighLightSize.Small,
@@ -390,7 +390,7 @@ private fun MileagePickerDialogContent(
     HedvigButton(
       text = stringResource(Res.string.GENERAL_CONFIRM),
       enabled = true,
-      onClick = { onConfirm(selectedQuoteIndex) },
+      onClick = { onConfirm(selectedQuoteId) },
       modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.height(8.dp))
@@ -402,6 +402,10 @@ private fun MileagePickerDialogContent(
     )
   }
 }
+
+private const val CURRENT_QUOTE_RADIO_ID = "current"
+
+private fun MileageQuote.radioOptionId(): RadioOptionId = RadioOptionId(id ?: CURRENT_QUOTE_RADIO_ID)
 
 @HedvigMultiScreenPreview
 @Composable
@@ -420,16 +424,16 @@ private fun PreviewChangeMileageScreen(
 private fun PreviewMileagePickerDialogContent() {
   HedvigTheme {
     Surface(color = HedvigTheme.colorScheme.backgroundPrimary) {
-      MileagePickerDialogContent(previewQuotes, 0, {}, {})
+      MileagePickerDialogContent(previewQuotes, previewQuotes[0].id, {}, {})
     }
   }
 }
 
 private class ChangeMileageUiStateProvider : CollectionPreviewParameterProvider<ChangeMileageUiState>(
   listOf(
-    previewSuccessState.copy(selectedQuoteIndex = 1),
-    previewSuccessState.copy(selectedQuoteIndex = 0),
-    previewSuccessState.copy(selectedQuoteIndex = 2),
+    previewSuccessState.copy(selectedQuoteId = previewQuotes[1].id),
+    previewSuccessState.copy(selectedQuoteId = previewQuotes[0].id),
+    previewSuccessState.copy(selectedQuoteId = previewQuotes[2].id),
     ChangeMileageUiState.Loading,
     ChangeMileageUiState.Failure,
     ChangeMileageUiState.UserError("Körsträckan kan inte ändras för den här bilen just nu."),
@@ -471,5 +475,5 @@ private val previewSuccessState = ChangeMileageUiState.Success(
   activationDate = LocalDate(2026, 11, 17),
   currentTotalCost = previewCost(412.0),
   quotes = previewQuotes,
-  selectedQuoteIndex = 1,
+  selectedQuoteId = previewQuotes[1].id,
 )

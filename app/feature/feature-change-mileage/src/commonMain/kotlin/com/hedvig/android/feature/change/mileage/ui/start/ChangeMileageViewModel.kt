@@ -67,8 +67,7 @@ internal class ChangeMileagePresenter(
 
         is ChangeMileageEvent.SelectQuote -> {
           val state = currentState as? ChangeMileageUiState.Success ?: return@CollectEvents
-          if (event.quoteIndex !in state.quotes.indices) return@CollectEvents
-          currentState = state.copy(selectedQuoteIndex = event.quoteIndex)
+          currentState = state.copy(selectedQuoteId = event.quoteId)
         }
 
         ChangeMileageEvent.Continue -> {
@@ -127,8 +126,8 @@ internal class ChangeMileagePresenter(
 }
 
 private fun ChangeMileageIntent.toSuccessState(contract: MileageContract): ChangeMileageUiState {
-  val currentQuoteIndex = quotes.indexOfFirst { it.isCurrent }
-  if (currentQuoteIndex == -1) {
+  val currentQuote = quotes.firstOrNull { it.isCurrent }
+  if (currentQuote == null) {
     logcat(LogPriority.ERROR) { "Change mileage intent for ${contract.id} has no current quote" }
     return ChangeMileageUiState.Failure
   }
@@ -137,12 +136,12 @@ private fun ChangeMileageIntent.toSuccessState(contract: MileageContract): Chang
     activationDate = activationDate,
     currentTotalCost = currentTotalCost,
     quotes = quotes,
-    selectedQuoteIndex = currentQuoteIndex,
+    selectedQuoteId = currentQuote.id,
   )
 }
 
 internal sealed interface ChangeMileageEvent {
-  data class SelectQuote(val quoteIndex: Int) : ChangeMileageEvent
+  data class SelectQuote(val quoteId: String?) : ChangeMileageEvent
 
   data object Continue : ChangeMileageEvent
 
@@ -161,12 +160,12 @@ internal sealed interface ChangeMileageUiState {
     val activationDate: LocalDate,
     val currentTotalCost: ItemCost,
     val quotes: List<MileageQuote>,
-    val selectedQuoteIndex: Int,
+    val selectedQuoteId: String?,
   ) : ChangeMileageUiState {
-    val selectedQuote: MileageQuote = quotes[selectedQuoteIndex]
+    val selectedQuote: MileageQuote = quotes.first { it.id == selectedQuoteId }
     val isCurrentSelected: Boolean = selectedQuote.isCurrent
 
     /** [quotes] are sorted ascending by mileage, so an earlier index is a lower band than today's. */
-    val isLowerThanCurrentSelected: Boolean = selectedQuoteIndex < quotes.indexOfFirst { it.isCurrent }
+    val isLowerThanCurrentSelected: Boolean = quotes.indexOf(selectedQuote) < quotes.indexOfFirst { it.isCurrent }
   }
 }
