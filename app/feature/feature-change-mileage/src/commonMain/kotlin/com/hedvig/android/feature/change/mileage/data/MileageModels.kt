@@ -21,7 +21,7 @@ internal data class ChangeMileageIntent(
 
 @Serializable
 internal data class MileageQuote(
-  val id: String,
+  val id: String?,
   val displayName: String,
   val isCurrent: Boolean,
   val totalCost: ItemCost,

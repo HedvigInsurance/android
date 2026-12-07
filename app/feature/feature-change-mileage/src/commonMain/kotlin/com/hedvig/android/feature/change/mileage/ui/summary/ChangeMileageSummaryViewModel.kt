@@ -14,6 +14,8 @@ import com.hedvig.android.feature.change.mileage.navigation.ChangeMileageFailure
 import com.hedvig.android.feature.change.mileage.navigation.ChangeMileageKey
 import com.hedvig.android.feature.change.mileage.navigation.ChangeMileageSuccessKey
 import com.hedvig.android.feature.change.mileage.navigation.ChangeMileageSummaryParameters
+import com.hedvig.android.logger.LogPriority
+import com.hedvig.android.logger.logcat
 import com.hedvig.android.molecule.public.MoleculePresenter
 import com.hedvig.android.molecule.public.MoleculePresenterScope
 import com.hedvig.android.molecule.public.MoleculeViewModel
@@ -60,8 +62,14 @@ internal class ChangeMileageSummaryPresenter(
 
     LaunchedEffect(submitIteration) {
       if (submitIteration == 0) return@LaunchedEffect
+      val quoteId = params.quote.id
+      if (quoteId == null) {
+        logcat(LogPriority.ERROR) { "Change mileage quote for ${params.contractId} has no id" }
+        backstack.add(ChangeMileageFailureKey)
+        return@LaunchedEffect
+      }
       isSubmitting = true
-      commitMileageChangeUseCase.invoke(params.quote.id, params.contractId).fold(
+      commitMileageChangeUseCase.invoke(quoteId, params.contractId).fold(
         ifLeft = {
           isSubmitting = false
           backstack.add(ChangeMileageFailureKey)

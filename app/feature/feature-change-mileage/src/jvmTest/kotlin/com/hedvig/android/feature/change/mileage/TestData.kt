@@ -62,7 +62,7 @@ internal val lowerQuote = MileageQuote(
 )
 
 internal val currentQuote = MileageQuote(
-  id = "current",
+  id = null,
   displayName = "1 500 mil",
   isCurrent = true,
   totalCost = cost(412.0),

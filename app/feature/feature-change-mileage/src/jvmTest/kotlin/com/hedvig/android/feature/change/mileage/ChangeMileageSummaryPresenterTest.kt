@@ -69,4 +69,16 @@ class ChangeMileageSummaryPresenterTest {
       assertThat(backstack.entries.last()).isEqualTo(ChangeMileageFailureKey)
     }
   }
+
+  @Test
+  fun `a quote without an id is never committed and shows the failure screen`() = runTest {
+    val paramsWithoutQuoteId = params.copy(quote = currentQuote)
+    val presenter = ChangeMileageSummaryPresenter(paramsWithoutQuoteId, commit, backstack)
+    presenter.test(ChangeMileageSummaryUiState(paramsWithoutQuoteId, isSubmitting = false)) {
+      assertThat(awaitItem()).isEqualTo(ChangeMileageSummaryUiState(paramsWithoutQuoteId, isSubmitting = false))
+      sendEvent(ChangeMileageSummaryEvent.Submit)
+      cancelAndIgnoreRemainingEvents()
+      assertThat(backstack.entries.last()).isEqualTo(ChangeMileageFailureKey)
+    }
+  }
 }

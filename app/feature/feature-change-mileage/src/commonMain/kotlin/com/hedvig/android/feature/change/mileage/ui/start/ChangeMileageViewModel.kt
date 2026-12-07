@@ -67,12 +67,17 @@ internal class ChangeMileagePresenter(
 
         is ChangeMileageEvent.SelectQuote -> {
           val state = currentState as? ChangeMileageUiState.Success ?: return@CollectEvents
-          currentState = state.copy(selectedQuoteId = event.quoteId)
+          if (event.quoteIndex !in state.quotes.indices) return@CollectEvents
+          currentState = state.copy(selectedQuoteIndex = event.quoteIndex)
         }
 
         ChangeMileageEvent.Continue -> {
           val state = currentState as? ChangeMileageUiState.Success ?: return@CollectEvents
           if (state.isCurrentSelected) return@CollectEvents
+          if (state.selectedQuote.id == null) {
+            logcat(LogPriority.ERROR) { "Change mileage quote for ${state.contract.id} has no id" }
+            return@CollectEvents
+          }
           backstack.add(
             ChangeMileageSummaryKey(
               ChangeMileageSummaryParameters(
@@ -122,8 +127,8 @@ internal class ChangeMileagePresenter(
 }
 
 private fun ChangeMileageIntent.toSuccessState(contract: MileageContract): ChangeMileageUiState {
-  val currentQuote = quotes.firstOrNull { it.isCurrent }
-  if (currentQuote == null) {
+  val currentQuoteIndex = quotes.indexOfFirst { it.isCurrent }
+  if (currentQuoteIndex == -1) {
     logcat(LogPriority.ERROR) { "Change mileage intent for ${contract.id} has no current quote" }
     return ChangeMileageUiState.Failure
   }
@@ -132,12 +137,12 @@ private fun ChangeMileageIntent.toSuccessState(contract: MileageContract): Chang
     activationDate = activationDate,
     currentTotalCost = currentTotalCost,
     quotes = quotes,
-    selectedQuoteId = currentQuote.id,
+    selectedQuoteIndex = currentQuoteIndex,
   )
 }
 
 internal sealed interface ChangeMileageEvent {
-  data class SelectQuote(val quoteId: String) : ChangeMileageEvent
+  data class SelectQuote(val quoteIndex: Int) : ChangeMileageEvent
 
   data object Continue : ChangeMileageEvent
 
@@ -156,12 +161,12 @@ internal sealed interface ChangeMileageUiState {
     val activationDate: LocalDate,
     val currentTotalCost: ItemCost,
     val quotes: List<MileageQuote>,
-    val selectedQuoteId: String,
+    val selectedQuoteIndex: Int,
   ) : ChangeMileageUiState {
-    val selectedQuote: MileageQuote = quotes.first { it.id == selectedQuoteId }
+    val selectedQuote: MileageQuote = quotes[selectedQuoteIndex]
     val isCurrentSelected: Boolean = selectedQuote.isCurrent
 
     /** [quotes] are sorted ascending by mileage, so an earlier index is a lower band than today's. */
-    val isLowerThanCurrentSelected: Boolean = quotes.indexOf(selectedQuote) < quotes.indexOfFirst { it.isCurrent }
+    val isLowerThanCurrentSelected: Boolean = selectedQuoteIndex < quotes.indexOfFirst { it.isCurrent }
   }
 }
