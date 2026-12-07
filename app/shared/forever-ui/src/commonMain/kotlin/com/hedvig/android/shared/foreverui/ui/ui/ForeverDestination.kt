@@ -74,6 +74,7 @@ import com.hedvig.android.pullrefresh.PullRefreshIndicator
 import com.hedvig.android.pullrefresh.PullRefreshState
 import com.hedvig.android.pullrefresh.pullRefresh
 import com.hedvig.android.pullrefresh.rememberPullRefreshState
+import com.hedvig.android.shared.foreverui.ui.data.ForeverCampaignMessage
 import com.hedvig.android.shared.foreverui.ui.data.ForeverData
 import com.hedvig.android.shared.foreverui.ui.data.Referral
 import com.hedvig.android.shared.foreverui.ui.data.ReferralState
@@ -101,7 +102,7 @@ import org.jetbrains.compose.resources.rememberResourceEnvironment
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun ForeverDestination(viewModel: ForeverViewModel) {
+fun ForeverDestination(viewModel: ForeverViewModel, openUrl: (String) -> Unit) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val shareText = rememberShareHandler()
   val coroutineScope = rememberCoroutineScope()
@@ -109,6 +110,7 @@ fun ForeverDestination(viewModel: ForeverViewModel) {
   ForeverScreen(
     uiState = uiState,
     reload = { viewModel.emit(ForeverEvent.RetryLoadReferralData) },
+    openUrl = openUrl,
     onSubmitCode = { viewModel.emit(ForeverEvent.SubmitNewReferralCode(it)) },
     showedReferralCodeSubmissionError = { viewModel.emit(ForeverEvent.ShowedReferralCodeSubmissionError) },
     showedReferralCodeSuccessfulChangeMessage = {
@@ -132,6 +134,7 @@ fun ForeverDestination(viewModel: ForeverViewModel) {
 private fun ForeverScreen(
   uiState: ForeverUiState,
   reload: () -> Unit,
+  openUrl: (String) -> Unit,
   onSubmitCode: (String) -> Unit,
   showedReferralCodeSubmissionError: () -> Unit,
   showedReferralCodeSuccessfulChangeMessage: () -> Unit,
@@ -174,6 +177,7 @@ private fun ForeverScreen(
           ForeverContent(
             uiState = uiStateAnimated,
             pullRefreshState = pullRefreshState,
+            openUrl = openUrl,
             onShareCodeClick = onShareCodeClick,
             onSubmitCode = onSubmitCode,
             showedReferralCodeSubmissionError = showedReferralCodeSubmissionError,
@@ -244,6 +248,7 @@ internal fun LoadingForeverContent() {
 internal fun ForeverContent(
   uiState: Success,
   pullRefreshState: PullRefreshState,
+  openUrl: (String) -> Unit,
   onShareCodeClick: (code: String, incentive: UiMoney) -> Unit,
   onSubmitCode: (String) -> Unit,
   showedReferralCodeSubmissionError: () -> Unit,
@@ -274,6 +279,7 @@ internal fun ForeverContent(
       pullRefreshState = pullRefreshState,
       referralExplanationBottomSheetState = referralExplanationBottomSheetState,
       referralCodeBottomSheetState = referralCodeBottomSheetState,
+      openUrl = openUrl,
       onShareCodeClick = onShareCodeClick,
       modifier = Modifier.matchParentSize(),
     )
@@ -302,6 +308,7 @@ private fun ForeverScrollableContent(
   pullRefreshState: PullRefreshState,
   referralExplanationBottomSheetState: HedvigBottomSheetState<UiMoney>,
   referralCodeBottomSheetState: HedvigBottomSheetState<String>,
+  openUrl: (String) -> Unit,
   onShareCodeClick: (code: String, incentive: UiMoney) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -340,6 +347,11 @@ private fun ForeverScrollableContent(
         }
       }
     }
+    ForeverCampaignMessageCards(
+      messages = uiState.campaignMessages,
+      openUrl = openUrl,
+      modifier = Modifier.padding(horizontal = 16.dp),
+    )
     val discount = uiState.foreverData?.currentDiscount
     if (discount != null) {
       val yourDiscountDescription = stringResource(Res.string.TALKBACK_YOUR_REFERRAL_DISCOUNT)
@@ -501,6 +513,7 @@ private fun PreviewForeverContent(
         foreverUiState,
         onShareCodeClick = { _, _ -> },
         reload = {},
+        openUrl = {},
         onSubmitCode = {},
         showedReferralCodeSubmissionError = {},
         showedReferralCodeSuccessfulChangeMessage = {},
@@ -596,6 +609,51 @@ private class ForeverUiStateProvider : CollectionPreviewParameterProvider<Foreve
       reloading = false,
       showReferralCodeSuccessfullyChangedMessage = true,
     ),
+    campaignPreviewState(
+      ForeverCampaignMessage(
+        id = "with-button",
+        message = "Invite a friend before 31 December and you both get double the discount.",
+        link = ForeverCampaignMessage.Link(url = "https://www.hedvig.com", buttonText = "Read more"),
+      ),
+    ),
+    campaignPreviewState(
+      ForeverCampaignMessage(
+        id = "without-button",
+        message = "Invite a friend before 31 December and you both get double the discount.",
+        link = null,
+      ),
+    ),
+    campaignPreviewState(
+      ForeverCampaignMessage(
+        id = "long",
+        message = "For a limited time, every friend who signs up with your code gives you both a doubled monthly " +
+          "discount for a whole year. The offer applies to home, car, pet and accident insurance, and it stacks " +
+          "with the discounts you already have, so the more friends you invite the less you pay.",
+        link = ForeverCampaignMessage.Link(url = "https://www.hedvig.com", buttonText = "Read the full terms"),
+      ),
+      ForeverCampaignMessage(
+        id = "second",
+        message = "Your friends also get their first month for free.",
+        link = null,
+      ),
+    ),
     Loading,
   ),
+)
+
+private fun campaignPreviewState(vararg campaignMessages: ForeverCampaignMessage) = Success(
+  foreverData = ForeverData(
+    referrals = emptyList(),
+    referredBy = null,
+    campaignCode = "HEDV1G",
+    incentive = UiMoney(10.0, SEK),
+    currentNetCost = UiMoney(80.0, SEK),
+    currentDiscount = UiMoney(20.0, SEK),
+    currentGrossCost = UiMoney(100.0, SEK),
+  ),
+  referralCodeLoading = false,
+  referralCodeErrorMessage = null,
+  reloading = false,
+  showReferralCodeSuccessfullyChangedMessage = false,
+  campaignMessages = campaignMessages.toList(),
 )
