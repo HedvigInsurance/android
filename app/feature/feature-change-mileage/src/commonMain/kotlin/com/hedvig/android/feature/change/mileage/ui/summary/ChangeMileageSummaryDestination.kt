@@ -24,6 +24,7 @@ import com.hedvig.android.core.uidata.UiMoney
 import com.hedvig.android.data.contract.ContractGroup
 import com.hedvig.android.design.system.hedvig.ButtonDefaults.ButtonSize.Large
 import com.hedvig.android.design.system.hedvig.DialogDefaults.DialogStyle.Buttons
+import com.hedvig.android.design.system.hedvig.HedvigAlertDialog
 import com.hedvig.android.design.system.hedvig.HedvigButton
 import com.hedvig.android.design.system.hedvig.HedvigDialog
 import com.hedvig.android.design.system.hedvig.HedvigFullScreenCenterAlignedLinearProgress
@@ -44,8 +45,10 @@ import com.hedvig.android.feature.change.mileage.ui.start.previewQuotes
 import com.hedvig.android.ui.tiersandaddons.CostBreakdownEntry
 import com.hedvig.android.ui.tiersandaddons.QuoteCard
 import com.hedvig.android.ui.tiersandaddons.QuoteDisplayItem
+import hedvig.resources.CONFIRM_CHANGES_SUBTITLE
 import hedvig.resources.CONTRACT_ADD_COINSURED_STARTS_FROM
 import hedvig.resources.GENERAL_ARE_YOU_SURE
+import hedvig.resources.GENERAL_CONFIRM
 import hedvig.resources.GENERAL_NO
 import hedvig.resources.GENERAL_PROGRESS_WILL_BE_LOST_ALERT
 import hedvig.resources.GENERAL_YES
@@ -115,6 +118,23 @@ private fun ChangeMileageSummaryScreen(
       }
     }
   }
+  var showConfirmationDialog by rememberSaveable { mutableStateOf(false) }
+  if (showConfirmationDialog) {
+    HedvigAlertDialog(
+      title = stringResource(Res.string.TIER_FLOW_SUMMARY_CONFIRM_BUTTON),
+      text = stringResource(
+        Res.string.CONFIRM_CHANGES_SUBTITLE,
+        dateFormatter.format(uiState.params.activationDate),
+      ),
+      onDismissRequest = { showConfirmationDialog = false },
+      onConfirmClick = {
+        showConfirmationDialog = false
+        onConfirm()
+      },
+      confirmButtonLabel = stringResource(Res.string.GENERAL_CONFIRM),
+      dismissButtonLabel = stringResource(Res.string.general_cancel_button),
+    )
+  }
   HedvigScaffold(
     navigateUp = navigateUp,
     topAppBarText = stringResource(Res.string.TIER_FLOW_SUMMARY_TITLE),
@@ -153,7 +173,7 @@ private fun ChangeMileageSummaryScreen(
       text = stringResource(Res.string.TIER_FLOW_SUMMARY_CONFIRM_BUTTON),
       buttonSize = Large,
       enabled = true,
-      onClick = onConfirm,
+      onClick = { showConfirmationDialog = true },
       modifier = Modifier
         .fillMaxWidth()
         .padding(horizontal = 16.dp),
