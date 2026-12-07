@@ -814,21 +814,21 @@ type ChangeMileageDisplayItem {
   displayTitle: String!
   displayValue: String!
   """
-   The value without the change. Set only when this quote changes the row. 
+   The value without the change. Set only when this quote changes the row.
   """
   previousDisplayValue: String
 }
 type ChangeMileageIntent {
   """
-   The date the change will take effect. Tomorrow, or the start date of an upcoming change or renewal if there is one. 
+   The date the change will take effect. Tomorrow, or the start date of an upcoming change or renewal if there is one.
   """
   activationDate: Date!
   """
-   Total monthly cost of the contract on the activation date without the change (incl. addons) 
+   Total monthly cost of the contract on the activation date without the change (incl. addons)
   """
   currentTotalCost: ItemCost!
   """
-   Sorted ascending by mileage. Exactly one has isCurrent = true. 
+   Sorted ascending by mileage. Exactly one has isCurrent = true.
   """
   quotes: [ChangeMileageQuote!]!
 }
@@ -839,15 +839,15 @@ type ChangeMileageQuote {
   """
   id: ID
   """
-   The mileage option, ex. "1 000 mil", "Över 2 500 mil" 
+   The mileage option, ex. "1 000 mil", "Över 2 500 mil"
   """
   displayName: String!
   """
-   Whether this is the mileage the contract already has on the activation date 
+   Whether this is the mileage the contract already has on the activation date
   """
   isCurrent: Boolean!
   """
-   Total monthly contract cost if this mileage is chosen (incl. addons) 
+   Total monthly contract cost if this mileage is chosen (incl. addons)
   """
   totalCost: ItemCost!
   """
@@ -855,7 +855,7 @@ type ChangeMileageQuote {
   """
   costBreakdown: [MidtermChangePriceDetailItem!]!
   """
-   Summary rows, ex. mileage, registration number and coverage level 
+   Summary rows, ex. mileage, registration number and coverage level
   """
   displayItems: [ChangeMileageDisplayItem!]!
 }
@@ -4874,7 +4874,7 @@ type Mutation {
   """
   changeMileageCommitIntent(quoteId: ID!): UserError
   """
-   Create change tier/deductible intent 
+   Create change tier/deductible intent
   """
   changeTierDeductibleCreateIntent(input: ChangeTierDeductibleCreateIntentInput!): ChangeTierDeductibleCreateIntentOutput!
   """
