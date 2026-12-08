@@ -607,6 +607,43 @@ Place `.graphql` files in the module's `src/commonMain/graphql/` (`src/main/grap
 - Use test modules for shared test utilities
 - Navigation invariants are covered by `ExhaustiveBackStackSerializationTest` (every `HedvigNavKey` round-trips through serialization) and `BackstackTest`. If you add a key, these guard process-death survival.
 
+### Konsist rules
+
+Several house rules from this file are enforced by [Konsist](https://docs.konsist.lemonappdev.com/) tests in
+`:konsist-test` (`app/test/konsist-test`). They run with `./gradlew test`, so PR CI runs them; on their own:
+
+```bash
+./gradlew :konsist-test:test
+```
+
+| Test | Enforces |
+|---|---|
+| `LoggingTest` | Timber and `android.util.Log` only in `:logging-public`, Timber trees and the files that plant them; no `println`, `print` or `System.out` in shipped code |
+| `ImportsTest` | no `import …Res.string` (any `Res.x`) and no `import …Clock.System`, tests included |
+| `GraphQlTypesTest` | no `octopus.*` type in a public signature |
+| `NavKeysTest` | every concrete `HedvigNavKey` is `@Serializable` and named `…Key` |
+| `DemoSwitcherTest` | a `DemoSwitcher` subclass is `Switching…`, `@SingleIn(AppScope)` and `@ContributesBinding`; the prod and demo impls it wraps carry no binding |
+| `NamingTest` | `…ViewModel`, `…Presenter`, use case implementations contain `UseCase`, entry functions end with `Entries` |
+
+**Konsist reads source text and does not resolve types.** It sees names, annotations, imports and the types
+written in signatures. A rule misses a type it only reaches through inference or a typealias declared elsewhere,
+and it matches by simple name, so a check that seems to need resolution belongs in Android Lint instead.
+
+**Fixing a failure.** Fix the code. When a declaration has a real reason to break a rule, put
+`@Suppress("konsist.<test name>")` on the smallest declaration that needs it, the test name being the backticked
+function name. `GraphQlTypesTest` instead lists the violations that predate it in `knownViolations`; it fails when
+an entry is fixed but still listed, so remove the entry in the same change as the fix, and never add one.
+
+**Writing a rule.** Add a test next to the existing ones and build it from the scopes in `Scopes.kt`:
+`appScope` (every source set), `appProductionScope` (non-test source sets) or `shippedScope` (also without the
+`-test`/`-fake` test-support modules). Pass `strict = true` to an assertion whose list should never be empty: an
+empty list, such as one produced by a misspelled module or parent name, otherwise passes silently. Before trusting
+a new rule, break it once in a throwaway file in some module and check that the test fails on exactly that file.
+
+Rules about which module may depend on which stay in Gradle (`configureFeatureModuleGuidelines()`), and the
+`commonMain` import rule stays in `checkCommonMainImports`: Konsist cannot see Gradle dependencies, and both
+existing checks are cacheable Gradle tasks, while `:konsist-test` reruns on every build by design.
+
 ### Accessibility checks
 
 Automated accessibility checks run through a single global task:
