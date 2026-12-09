@@ -19,6 +19,7 @@ import com.hedvig.android.design.system.hedvig.HedvigTheme
 import com.hedvig.android.feature.connect.payment.trustly.sdk.TrustlyWebChromeClient
 import com.hedvig.android.feature.connect.payment.trustly.sdk.TrustlyWebView
 import com.hedvig.android.feature.connect.payment.trustly.sdk.TrustlyWebViewClient
+import com.hedvig.android.logger.LogPriority
 import com.hedvig.android.logger.logcat
 
 @Composable
@@ -33,6 +34,12 @@ internal actual fun TrustlyCheckoutWebView(
   val webViewNavigator = rememberWebViewNavigator()
 
   LaunchedEffect(url) {
+    // The page gets the `TrustlyAndroid` JavaScript interface, so only an https checkout may be loaded into it.
+    if (!url.trim().startsWith("https://", ignoreCase = true)) {
+      logcat(LogPriority.ERROR) { "Trustly Webview: refusing to load a non-https checkout url" }
+      connectingCardFailed()
+      return@LaunchedEffect
+    }
     webViewNavigator.loadUrl(url)
   }
 
