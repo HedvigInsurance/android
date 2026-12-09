@@ -12,6 +12,7 @@ import com.hedvig.android.logger.logcat
 
 class TrustlyWebViewClient : AccompanistWebViewClient() {
   override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+    super.onPageStarted(view, url, favicon)
     logcat { "Trustly Webview loading host:${url?.toUri()?.host}" }
   }
 
