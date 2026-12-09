@@ -16,10 +16,13 @@ internal data class YearInReviewStory(
 internal sealed interface YearInReviewMedia {
   val url: String
 
-  /** A still or animated image, such as a GIF. */
-  data class Image(override val url: String) : YearInReviewMedia
+  /** Whether an animation or video starts over when it ends, rather than stopping on its last frame. */
+  val loop: Boolean
 
-  data class Video(override val url: String) : YearInReviewMedia
+  /** A still or animated image, such as a GIF. */
+  data class Image(override val url: String, override val loop: Boolean) : YearInReviewMedia
+
+  data class Video(override val url: String, override val loop: Boolean) : YearInReviewMedia
 }
 
 /** A link the story offers, shown as a button. */

@@ -4,6 +4,7 @@ query YearInReview {
       title
       description
       fileUrl
+      loopMedia
       action {
         title
         url

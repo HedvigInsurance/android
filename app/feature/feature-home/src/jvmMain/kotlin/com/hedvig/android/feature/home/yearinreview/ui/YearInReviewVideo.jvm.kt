@@ -7,8 +7,10 @@ import androidx.compose.ui.Modifier
 @Composable
 internal actual fun YearInReviewVideo(
   url: String,
+  loop: Boolean,
   isPaused: Boolean,
   onAspectRatioKnown: (Float) -> Unit,
+  onFirstFrameRendered: () -> Unit,
   modifier: Modifier,
 ) {
 }

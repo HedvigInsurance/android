@@ -36,7 +36,7 @@ internal class GetYearInReviewUseCaseImpl(
         id = index.toString(),
         title = article.title,
         description = article.description,
-        media = article.fileUrl?.let(::yearInReviewMedia),
+        media = article.fileUrl?.let { yearInReviewMedia(it, loop = article.loopMedia) },
         action = article.action?.let { YearInReviewAction(title = it.title, url = it.url) },
       )
     }
@@ -46,12 +46,12 @@ internal class GetYearInReviewUseCaseImpl(
 }
 
 /** The backend does not say what kind of file an article has, so a video is told apart by its file extension. */
-internal fun yearInReviewMedia(url: String): YearInReviewMedia {
+internal fun yearInReviewMedia(url: String, loop: Boolean): YearInReviewMedia {
   val extension = url.substringBefore('?').substringBefore('#').substringAfterLast('/').substringAfterLast('.', "")
   return if (extension.lowercase() in videoExtensions) {
-    YearInReviewMedia.Video(url)
+    YearInReviewMedia.Video(url, loop)
   } else {
-    YearInReviewMedia.Image(url)
+    YearInReviewMedia.Image(url, loop)
   }
 }
 
