@@ -159,17 +159,17 @@
   <string name="CHANGE_ADDRESS_YOU_PLUS">Du + %1$d</string>
   <string name="CHANGE_INSURANCE_AMOUNT_PROCESSING">Hämtar försäkringsbelopp...</string>
   <string name="CHANGE_MILEAGE_CURRENT_LABEL">Nuvarande</string>
-  <string name="CHANGE_MILEAGE_EMPTY_STATE">Du har ingen bilförsäkring där körsträckan kan ändras</string>
-  <string name="CHANGE_MILEAGE_INFO_BUTTON">Hur långt kör jag?</string>
-  <string name="CHANGE_MILEAGE_INFO_TEXT">Räkna med all körning under ett år, av alla som kör bilen. Jämför gärna mätarställningen med förra årets besiktning.</string>
-  <string name="CHANGE_MILEAGE_LABEL">Körsträcka per år</string>
-  <string name="CHANGE_MILEAGE_LOADING_STATE">Hämtar körsträckor...</string>
-  <string name="CHANGE_MILEAGE_NOTICE">Om bilen körs längre än du har valt kan ersättningen bli lägre vid en skada. Du kan ändra körsträckan när du vill.</string>
-  <string name="CHANGE_MILEAGE_OPTION_SUBTITLE">Hur långt bilen körs per år</string>
+  <string name="CHANGE_MILEAGE_EMPTY_STATE">Ingen av dina försäkringar har en körsträcka att ändra</string>
+  <string name="CHANGE_MILEAGE_INFO_BUTTON">Hur räknas körsträckan?</string>
+  <string name="CHANGE_MILEAGE_INFO_TEXT">Räkna in all körning under ett år, oavsett vem som kör. Jämför gärna mätarställningen i dag med den vid senaste besiktningen.</string>
+  <string name="CHANGE_MILEAGE_LABEL">Körsträcka</string>
+  <string name="CHANGE_MILEAGE_LOADING_STATE">Hämtar priser…</string>
+  <string name="CHANGE_MILEAGE_NOTICE">Körs bilen längre än så kan ersättningen bli lägre vid skada. Du kan ändra körsträckan när du vill.</string>
+  <string name="CHANGE_MILEAGE_OPTION_SUBTITLE">Hur många mil bilen körs per år</string>
   <string name="CHANGE_MILEAGE_OPTION_TITLE">Ändra körsträcka</string>
-  <string name="CHANGE_MILEAGE_PICKER_SUBTITLE">Hur långt bilen körs per år, av alla som kör den</string>
-  <string name="CHANGE_MILEAGE_SCREEN_SUBTITLE">Välj hur långt bilen körs per år</string>
-  <string name="CHANGE_MILEAGE_SUCCESS" formatted="false">Din körsträcka blir %1$s från %2$s och ditt nya pris är %3$s.</string>
+  <string name="CHANGE_MILEAGE_PICKER_SUBTITLE">All körning räknas, oavsett vem som kör</string>
+  <string name="CHANGE_MILEAGE_SCREEN_SUBTITLE">Välj det som stämmer bäst</string>
+  <string name="CHANGE_MILEAGE_SUCCESS">Dina ändringar börjar gälla från och med %1$s.</string>
   <string name="CHANGE_MILEAGE_SUMMARY_FOOTER">Ditt nya pris dras från och med nästa betalning.</string>
   <string name="CHANGE_PAYOUT_METHOD_BUTTON_LABEL">Ändra utbetalningskonto</string>
   <string name="CHANGE_TIER_BUTTON_TITLE">Ändra skyddsnivå</string>
