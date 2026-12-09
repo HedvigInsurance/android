@@ -48,10 +48,11 @@
       "groupName": "compose multiplatform"
     },
     {
-      "description": "Metro is a Kotlin compiler plugin, so a Kotlin bump usually needs a matching Metro release. Kept apart so a compiler upgrade never blocks library updates",
+      "description": "Metro and KMP-NativeCoroutines are Kotlin compiler plugins built against one Kotlin version, so a Kotlin bump needs their matching releases. Kept apart so a compiler upgrade never blocks library updates",
       "matchPackageNames": [
         "/^org\\.jetbrains\\.kotlin[.:]/",
-        "/^dev\\.zacsweers\\.metro([.:]|$)/"
+        "/^dev\\.zacsweers\\.metro([.:]|$)/",
+        "/^com\\.rickclephas\\.kmp([.:]|$)/"
       ],
       "groupName": "kotlin"
     },
