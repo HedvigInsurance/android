@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.hedvig.android.composewebview.LoadingState
 import com.hedvig.android.composewebview.WebView
@@ -41,7 +42,8 @@ internal actual fun TrustlyCheckoutWebView(
   val webViewState = rememberSaveableWebViewState()
   val webViewNavigator = rememberWebViewNavigator()
   val activity = LocalContext.current.findActivityOrNull()
-  val lifecycleOwner = LocalLifecycleOwner.current
+  // The Activity's lifecycle, since the navigation entry's own one also stops when the entry is popped.
+  val lifecycleOwner = activity as? LifecycleOwner ?: LocalLifecycleOwner.current
 
   DisposableEffect(checkoutLog, lifecycleOwner) {
     val observer = LifecycleEventObserver { _, event ->

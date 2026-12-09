@@ -127,6 +127,21 @@ class TrustlyCheckoutLogTest {
   }
 
   @Test
+  fun `leaving without going to the background keeps the last real step`() {
+    val log = TrustlyCheckoutLog(orderId = "42")
+    log.redirect("bankid:///?autostarttoken=x")
+    log.background()
+    log.foreground()
+    log.pageFinished("https://checkout.trustly.com/checkout?OrderID=42")
+
+    log.left(activityFinishing = false)
+
+    assertThat(lines.last()).isEqualTo(
+      "TrustlyCheckout: end orderId=42 reason=left redirects=1 lastStep=page_finished secondsOpen=0",
+    )
+  }
+
+  @Test
   fun `the leave reason prefers the toolbar over a finishing activity`() {
     assertThat(trustlyLeaveReason(toolbarBackPressed = true, activityFinishing = true))
       .isEqualTo(TrustlyLeaveReason.ToolbarBack)
