@@ -32,25 +32,54 @@ internal fun parseTrustlyPageStep(result: String?): TrustlyPageStep? {
       inputs = values.optInt(3, -1).takeIf { it >= 0 },
       buttons = values.optInt(4, -1).takeIf { it >= 0 },
       frames = values.optInt(5, -1).takeIf { it >= 0 },
+      subheading = values.optString(6).ifEmpty { null },
+      dialog = values.optString(7).ifEmpty { null },
     )
   }.getOrNull()
 }
 
 /**
- * Returns `[heading, route, title, inputs, buttons, frames]`: the first visible h1 or h2, the page's path and hash, the
- * document title, and how many visible form fields and buttons and how many iframes it has. Reads only.
+ * Returns `[heading, route, title, inputs, buttons, frames, subheading, dialog]`, or null on a blank page: the first
+ * visible h1 and the first visible h2 or h3 outside a dialog, the page's path and hash, the document title, how many
+ * visible form fields and buttons and how many iframes it has, and the heading of a visible dialog or sheet (`present`
+ * when it has no readable heading). Reads only.
  */
 private const val TRUSTLY_STEP_SCRIPT = """
 (function() {
   try {
-    var visible = function(e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-    var heading = '';
-    var headings = document.querySelectorAll('h1, h2');
-    for (var i = 0; i < headings.length && i < 50; i++) {
-      if (visible(headings[i])) {
-        heading = (headings[i].innerText || headings[i].textContent || '').trim();
-        if (heading) break;
+    if (location.protocol === 'about:') return null;
+    var visible = function(e) {
+      var r = e.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return false;
+      var s = getComputedStyle(e);
+      return s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0';
+    };
+    var text = function(e) { return ((e && (e.innerText || e.textContent)) || '').trim(); };
+    var dialog = null;
+    try {
+      var candidates = document.querySelectorAll(
+        'dialog[open], [role=dialog], [role=alertdialog], [aria-modal=true], ' +
+        '[class*=modal i], [class*=sheet i], [class*=dialog i], [class*=drawer i], [class*=popup i]'
+      );
+      for (var i = 0; i < candidates.length && i < 100; i++) {
+        if (visible(candidates[i]) && text(candidates[i])) { dialog = candidates[i]; break; }
       }
+    } catch (e) {}
+    var first = function(selector, root, skip) {
+      var all = (root || document).querySelectorAll(selector);
+      for (var i = 0; i < all.length && i < 100; i++) {
+        if (skip && skip.contains(all[i])) continue;
+        if (visible(all[i]) && text(all[i])) return text(all[i]);
+      }
+      return '';
+    };
+    var dialogHeading = '';
+    if (dialog) {
+      dialogHeading = first('h1, h2, h3, h4, h5, h6, [role=heading]', dialog, null) ||
+        (dialog.getAttribute('aria-label') || '').trim();
+      var labelledBy = dialog.getAttribute('aria-labelledby');
+      if (!dialogHeading && labelledBy) dialogHeading = text(document.getElementById(labelledBy));
+      if (!dialogHeading) dialogHeading = text(dialog).split('\n')[0].trim() || 'present';
     }
     var count = function(selector) {
       var n = 0, all = document.querySelectorAll(selector);
@@ -58,12 +87,14 @@ private const val TRUSTLY_STEP_SCRIPT = """
       return n;
     };
     return [
-      heading,
+      first('h1, [role=heading][aria-level="1"]', document, dialog),
       location.pathname + location.hash,
       document.title || '',
       count('input:not([type=hidden]), select, textarea'),
       count('button, [role=button]'),
-      document.querySelectorAll('iframe').length
+      document.querySelectorAll('iframe').length,
+      first('h2, h3, [role=heading][aria-level="2"], [role=heading][aria-level="3"]', document, dialog),
+      dialogHeading
     ];
   } catch (e) {
     return null;

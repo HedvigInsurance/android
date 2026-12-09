@@ -12,7 +12,9 @@ import org.junit.runner.RunWith
 class ParseTrustlyPageStepTest {
   @Test
   fun `the script's result is parsed and sanitised`() {
-    val step = parseTrustlyPageStep("""["Anslut till Swedbank 1234 5678","/checkout#/bank?id=1","Trustly",2,3,1]""")
+    val step = parseTrustlyPageStep(
+      """["Anslut till Swedbank 1234 5678","/checkout#/bank?id=1","Trustly",2,3,1,"Konto 12","Vill du gå tillbaka?"]""",
+    )
 
     assertThat(step).isNotNull()
     assertThat(step!!.heading).isEqualTo("Anslut till Swedbank {n}")
@@ -21,6 +23,8 @@ class ParseTrustlyPageStepTest {
     assertThat(step.inputs).isEqualTo(2)
     assertThat(step.buttons).isEqualTo(3)
     assertThat(step.frames).isEqualTo(1)
+    assertThat(step.subheading).isEqualTo("Konto {n}")
+    assertThat(step.dialog).isEqualTo("Vill du gå tillbaka?")
   }
 
   @Test
@@ -28,6 +32,7 @@ class ParseTrustlyPageStepTest {
     assertThat(parseTrustlyPageStep("null")).isNull()
     assertThat(parseTrustlyPageStep(null)).isNull()
     assertThat(parseTrustlyPageStep("not json")).isNull()
-    assertThat(parseTrustlyPageStep("""["","","",-1,-1,-1]""")!!.heading).isNull()
+    assertThat(parseTrustlyPageStep("""["","blank","",0,0,0,"",""]""")).isNull()
+    assertThat(parseTrustlyPageStep("""["","/checkout","",-1,-1,-1]""")!!.heading).isNull()
   }
 }

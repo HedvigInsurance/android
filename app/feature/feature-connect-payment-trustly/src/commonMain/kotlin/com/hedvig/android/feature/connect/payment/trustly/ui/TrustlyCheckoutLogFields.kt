@@ -8,6 +8,8 @@ import kotlin.time.TimeSource
 /** What the checkout page shows at one moment. Every text field has been through [sanitisedPageText]. */
 internal class TrustlyPageStep(
   val heading: String?,
+  val subheading: String?,
+  val dialog: String?,
   val route: String?,
   val title: String?,
   val inputs: Int?,
@@ -15,10 +17,18 @@ internal class TrustlyPageStep(
   val frames: Int?,
 ) {
   /** The button count is left out: it changes while the page shows a spinner, within one step. */
-  fun sameStepAs(other: TrustlyPageStep): Boolean =
-    heading == other.heading && route == other.route && title == other.title && inputs == other.inputs
+  fun sameStepAs(other: TrustlyPageStep): Boolean = heading == other.heading &&
+    subheading == other.subheading &&
+    dialog == other.dialog &&
+    route == other.route &&
+    title == other.title &&
+    inputs == other.inputs
 }
 
+/**
+ * The page's texts made safe to log. [subheading] and [dialog] sit closer to account data (account names, balances),
+ * so every digit in them is masked, not only longer numbers. Returns null for the blank page before the first load.
+ */
 internal fun trustlyPageStep(
   heading: String?,
   route: String?,
@@ -26,8 +36,30 @@ internal fun trustlyPageStep(
   inputs: Int?,
   buttons: Int?,
   frames: Int?,
+  subheading: String? = null,
+  dialog: String? = null,
+): TrustlyPageStep? {
+  if (heading.isNullOrBlank() && subheading.isNullOrBlank() && dialog.isNullOrBlank() &&
+    (route.isNullOrBlank() || route == "blank")
+  ) {
+    return null
+  }
+  return trustlyPageStepOf(heading, subheading, dialog, route, title, inputs, buttons, frames)
+}
+
+private fun trustlyPageStepOf(
+  heading: String?,
+  subheading: String?,
+  dialog: String?,
+  route: String?,
+  title: String?,
+  inputs: Int?,
+  buttons: Int?,
+  frames: Int?,
 ): TrustlyPageStep = TrustlyPageStep(
   heading = sanitisedPageText(heading, MAX_HEADING_LENGTH),
+  subheading = sanitisedPageText(subheading, MAX_HEADING_LENGTH, maskAllDigits = true),
+  dialog = sanitisedPageText(dialog, MAX_HEADING_LENGTH, maskAllDigits = true),
   route = sanitisedRoute(route),
   title = sanitisedPageText(title, MAX_HEADING_LENGTH),
   inputs = inputs,
@@ -39,9 +71,9 @@ internal fun trustlyPageStep(
  * Text written by Trustly's page (headings, console messages, error descriptions), made safe to log: whitespace
  * collapsed, urls cut to scheme, host and masked path, any other query string dropped, email-like strings, long
  * id-like tokens and every number of 4 or more digits (spaces, dashes, dots and slashes between them included)
- * masked, double quotes replaced, and the result capped at [maxLength].
+ * masked (every number at all with [maskAllDigits]), double quotes replaced, and the result capped at [maxLength].
  */
-internal fun sanitisedPageText(text: String?, maxLength: Int): String? {
+internal fun sanitisedPageText(text: String?, maxLength: Int, maskAllDigits: Boolean = false): String? {
   if (text == null) return null
   var result = WHITESPACE.replace(text, " ").trim()
   result = URL.replace(result) { match ->
@@ -51,7 +83,9 @@ internal fun sanitisedPageText(text: String?, maxLength: Int): String? {
   result = EMAIL.replace(result, "{email}")
   result = QUERY.replace(result, "?{query}")
   result = ID_LIKE_TOKEN.replace(result, "{id}")
-  result = NUMBER.replace(result) { match -> if (match.value.count { it.isDigit() } >= 4) "{n}" else match.value }
+  result = NUMBER.replace(result) { match ->
+    if (maskAllDigits || match.value.count { it.isDigit() } >= 4) "{n}" else match.value
+  }
   result = result.replace('"', '\'')
   if (result.length > maxLength) result = result.take(maxLength - 3) + "..."
   return result.ifEmpty { null }

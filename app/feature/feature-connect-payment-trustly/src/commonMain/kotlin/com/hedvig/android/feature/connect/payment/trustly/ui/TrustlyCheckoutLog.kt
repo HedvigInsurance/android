@@ -37,13 +37,17 @@ class TrustlyCheckoutLog internal constructor(
   private val steps = AtomicInt(0)
 
   @Volatile
-  private var lastStep: String = "opened"
+  private var lastEvent: String = "opened"
 
   @Volatile
   private var toolbarBackPressed: Boolean = false
 
   @Volatile
   private var outstandingRedirectAt: TimeMark? = null
+
+  /** Kept after the member comes back, since the redirect's activity result can arrive after the foreground. */
+  @Volatile
+  private var lastRedirectAt: TimeMark? = null
 
   @Volatile
   private var backgroundAt: TimeMark? = null
@@ -88,14 +92,16 @@ class TrustlyCheckoutLog internal constructor(
       "powerSave" to powerSave,
       "dataSaver" to dataSaver,
       "bankIdInstalled" to bankIdInstalled,
-      updatesLastStep = false,
+      updatesLastEvent = false,
     )
   }
 
   /** [handler] is the package that will open [url], `chooser` when the system asks, or none when it cannot tell. */
   internal fun redirect(url: String?, handler: String? = null, handlerCandidates: Int? = null) {
     val number = redirects.incrementAndFetch()
-    outstandingRedirectAt = timeSource.markNow()
+    val now = timeSource.markNow()
+    outstandingRedirectAt = now
+    lastRedirectAt = now
     val fields = loggableUrl(url)
     log(
       "redirect",
@@ -126,8 +132,17 @@ class TrustlyCheckoutLog internal constructor(
       "resultCode" to resultCode,
       "hasData" to hasData,
       "redirects" to redirects.load(),
-      "sinceRedirectMs" to outstandingRedirectAt?.elapsedNow()?.inWholeMilliseconds,
+      "sinceRedirectMs" to lastRedirectAt?.elapsedNow()?.inWholeMilliseconds,
     )
+  }
+
+  /** The checkout's WebView left the composition. It keeps running its page until it is destroyed. */
+  internal fun webViewReleased() {
+    log("webview_released", updatesLastEvent = false)
+  }
+
+  internal fun webViewDestroyed() {
+    log("webview_destroyed", updatesLastEvent = false)
   }
 
   internal fun popup(url: String?) {
@@ -230,7 +245,7 @@ class TrustlyCheckoutLog internal constructor(
   internal fun console(level: String?, message: String?, sourceUrl: String?, lineNumber: Int?) {
     val count = consoleLines.incrementAndFetch()
     if (count > MAX_CONSOLE_LINES) {
-      if (count == MAX_CONSOLE_LINES + 1) log("console_capped", "after" to MAX_CONSOLE_LINES, updatesLastStep = false)
+      if (count == MAX_CONSOLE_LINES + 1) log("console_capped", "after" to MAX_CONSOLE_LINES, updatesLastEvent = false)
       return
     }
     val source = loggableUrl(sourceUrl)
@@ -240,7 +255,7 @@ class TrustlyCheckoutLog internal constructor(
       "message" to sanitisedQuoted(message, MAX_CONSOLE_MESSAGE_LENGTH),
       "source" to source?.host?.let { host -> host + (source.path ?: "") },
       "line" to lineNumber,
-      updatesLastStep = false,
+      updatesLastEvent = false,
     )
   }
 
@@ -262,6 +277,8 @@ class TrustlyCheckoutLog internal constructor(
       "step",
       "n" to steps.incrementAndFetch(),
       "heading" to current.heading.quoted(),
+      "subheading" to current.subheading.quoted(),
+      "dialog" to current.dialog.quoted(),
       "route" to current.route,
       "title" to current.title.quoted(),
       "inputs" to current.inputs,
@@ -325,7 +342,7 @@ class TrustlyCheckoutLog internal constructor(
       "consoleLines" to consoleLines.load() - returned.consoleLines,
       "stepChanges" to steps.load() - returned.steps,
       *pageFields(),
-      updatesLastStep = false,
+      updatesLastEvent = false,
     )
   }
 
@@ -360,7 +377,7 @@ class TrustlyCheckoutLog internal constructor(
       "end",
       "reason" to reason.logName,
       "redirects" to redirects.load(),
-      "lastStep" to lastStep,
+      "lastEvent" to lastEvent,
       "secondsOpen" to openedAt.elapsedNow().inWholeSeconds,
       *pageFields(),
       "pageLoads" to pageLoads.load(),
@@ -386,16 +403,26 @@ class TrustlyCheckoutLog internal constructor(
   private fun pageFields(): Array<Pair<String, Any?>> = arrayOf(
     "step" to steps.load(),
     "heading" to page?.heading.quoted(),
+    "subheading" to page?.subheading.quoted(),
+    "dialog" to page?.dialog.quoted(),
   )
 
   private fun log(
     event: String,
     vararg fields: Pair<String, Any?>,
     priority: LogPriority = LogPriority.INFO,
-    updatesLastStep: Boolean = true,
+    updatesLastEvent: Boolean = true,
   ) {
-    if (updatesLastStep) lastStep = event
-    logcat(priority) { trustlyCheckoutLogLine(event, "orderId" to orderId, *fields) }
+    // The WebView keeps running its page after the checkout left the screen, so lines can still arrive after `end`.
+    val afterEnd = event != "end" && ended.load()
+    if (updatesLastEvent && !afterEnd) lastEvent = event
+    logcat(priority) {
+      if (afterEnd) {
+        trustlyCheckoutLogLine(event, "orderId" to orderId, *fields, "afterEnd" to true)
+      } else {
+        trustlyCheckoutLogLine(event, "orderId" to orderId, *fields)
+      }
+    }
   }
 }
 

@@ -143,6 +143,7 @@ internal actual fun TrustlyCheckoutWebView(
       state = webViewState,
       navigator = webViewNavigator,
       onCreated = { webView = it },
+      onDispose = { checkoutLog.webViewReleased() },
       client = remember(checkoutLog) { TrustlyWebViewClient(checkoutLog) },
       chromeClient = remember(checkoutLog) { TrustlyWebChromeClient(checkoutLog) },
       modifier = Modifier.matchParentSize(),

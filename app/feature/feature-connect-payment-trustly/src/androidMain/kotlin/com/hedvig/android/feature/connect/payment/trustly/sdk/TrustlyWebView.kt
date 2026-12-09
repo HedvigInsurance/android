@@ -38,6 +38,11 @@ class TrustlyWebView(
     }
   }
 
+  override fun destroy() {
+    checkoutLog.webViewDestroyed()
+    super.destroy()
+  }
+
   @SuppressLint("SetJavaScriptEnabled")
   @Throws(WebSettingsException::class)
   private fun configWebSettings() {
