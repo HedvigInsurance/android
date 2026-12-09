@@ -229,6 +229,14 @@ class MainActivity : AppCompatActivity() {
         "launchedFromHistory=$launchedFromHistory | " +
         "intent.flags=0x${Integer.toHexString(intent.flags)}"
     }
+    if (!isTaskRoot) {
+      logcat {
+        val data = intent.data?.takeIf { intent.action == Intent.ACTION_VIEW }
+        "TrustlyCheckout: main_activity_not_task_root action=${intent.action} " +
+          "isColdStart=${savedInstanceState == null} " +
+          "scheme=${data?.scheme ?: "none"} host=${data?.host ?: "none"} path=${data?.path ?: "none"}"
+      }
+    }
     if (savedInstanceState == null) {
       handleDeepLinkIntent(intent)
     }
