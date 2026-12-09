@@ -9,6 +9,8 @@ import com.hedvig.android.apollo.safeExecute
 import com.hedvig.android.core.common.ErrorMessage
 import com.hedvig.android.core.common.di.AppScope
 import com.hedvig.android.feature.connect.payment.trustly.data.TrustlyCallback
+import com.hedvig.android.feature.connect.payment.trustly.ui.trustlyCheckoutLogLine
+import com.hedvig.android.feature.connect.payment.trustly.ui.trustlyOrderIdOrNull
 import com.hedvig.android.logger.logcat
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -20,7 +22,7 @@ internal class StartTrustlySessionUseCase(
   private val apolloClient: ApolloClient,
   private val trustlyCallback: TrustlyCallback,
 ) {
-  suspend fun invoke(): Either<ErrorMessage, TrustlyInitiateProcessUrl> {
+  suspend fun invoke(isRetry: Boolean = false): Either<ErrorMessage, TrustlyInitiateProcessUrl> {
     return either {
       val data = apolloClient
         .mutation(
@@ -30,9 +32,18 @@ internal class StartTrustlySessionUseCase(
           ),
         )
         .safeExecute(::ErrorMessage)
+        .onLeft { logcat { trustlyCheckoutLogLine("session_failed", "reason" to "request", "retry" to isRetry) } }
         .bind()
       val output = data.paymentMethodSetupTrustly
       logcat { "StartTrustlySessionUseCase received status: ${output.status}, url present: ${output.url != null}" }
+      logcat {
+        trustlyCheckoutLogLine(
+          if (output.url != null) "session_started" else "session_failed",
+          "status" to output.status,
+          "orderId" to trustlyOrderIdOrNull(output.url),
+          "retry" to isRetry,
+        )
+      }
       val url = ensureNotNull(output.url) {
         ErrorMessage(output.error?.message)
       }

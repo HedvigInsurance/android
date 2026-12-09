@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
+import com.hedvig.android.feature.connect.payment.trustly.ui.TrustlyCheckoutLog
 import com.hedvig.android.logger.TestLogcatLoggingRule
 import org.junit.Rule
 import org.junit.Test
@@ -46,10 +47,14 @@ class TrustlyJavascriptInterfaceTest {
       .containsExactly(Intent.ACTION_VIEW to "bankid:///?autostarttoken=token")
   }
 
-  private fun javascriptInterface(activity: Activity) = TrustlyJavascriptInterface(
-    activity = activity,
-    webViewHandler = TrustlyWebView(activity, null, null, null),
-  )
+  private fun javascriptInterface(activity: Activity): TrustlyJavascriptInterface {
+    val checkoutLog = TrustlyCheckoutLog(orderId = "1234")
+    return TrustlyJavascriptInterface(
+      activity = activity,
+      webViewHandler = TrustlyWebView(activity, null, null, null, checkoutLog),
+      checkoutLog = checkoutLog,
+    )
+  }
 
   private companion object {
     val REDIRECT = TrustlyEventType.REDIRECT.eventTypeLabel

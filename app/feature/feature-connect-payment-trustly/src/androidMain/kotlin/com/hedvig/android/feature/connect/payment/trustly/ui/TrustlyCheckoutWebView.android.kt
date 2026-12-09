@@ -6,11 +6,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.hedvig.android.composewebview.LoadingState
 import com.hedvig.android.composewebview.WebView
 import com.hedvig.android.composewebview.rememberSaveableWebViewState
@@ -25,6 +30,7 @@ import com.hedvig.android.logger.logcat
 @Composable
 internal actual fun TrustlyCheckoutWebView(
   url: String,
+  checkoutLog: TrustlyCheckoutLog,
   connectingCardSucceeded: () -> Unit,
   connectingCardFailed: () -> Unit,
   connectingCardCancelled: () -> Unit,
@@ -32,12 +38,38 @@ internal actual fun TrustlyCheckoutWebView(
 ) {
   val webViewState = rememberSaveableWebViewState()
   val webViewNavigator = rememberWebViewNavigator()
+  val activity = LocalContext.current as? Activity
+  val lifecycleOwner = LocalLifecycleOwner.current
+
+  DisposableEffect(checkoutLog, lifecycleOwner) {
+    val observer = LifecycleEventObserver { _, event ->
+      when (event) {
+        Lifecycle.Event.ON_STOP -> {
+          checkoutLog.background()
+        }
+
+        Lifecycle.Event.ON_START -> {
+          checkoutLog.foreground()
+        }
+
+        else -> {}
+      }
+    }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose {
+      lifecycleOwner.lifecycle.removeObserver(observer)
+      checkoutLog.left(activityFinishing = activity?.isFinishing == true)
+    }
+  }
 
   LaunchedEffect(url) {
     loadTrustlyCheckoutUrl(
       url = url,
       loadUrl = { webViewNavigator.loadUrl(it) },
-      onRefused = connectingCardFailed,
+      onRefused = {
+        checkoutLog.ended(TrustlyLeaveReason.UrlRefused)
+        connectingCardFailed()
+      },
     )
   }
 
@@ -47,23 +79,27 @@ internal actual fun TrustlyCheckoutWebView(
         TrustlyWebView(
           activity = context as Activity,
           successHandler = {
-            logcat { "Trustly Webview: successHandler" }
+            logcat { "Trustly Webview: successHandler | orderId=${checkoutLog.orderId}" }
+            checkoutLog.ended(TrustlyLeaveReason.Success)
             connectingCardSucceeded()
           },
           errorHandler = {
-            logcat { "Trustly Webview: errorHandler" }
+            logcat { "Trustly Webview: errorHandler | orderId=${checkoutLog.orderId}" }
+            checkoutLog.ended(TrustlyLeaveReason.Error)
             connectingCardFailed()
           },
           abortHandler = {
-            logcat { "Trustly Webview: abortHandler" }
+            logcat { "Trustly Webview: abortHandler | orderId=${checkoutLog.orderId}" }
+            checkoutLog.ended(TrustlyLeaveReason.Abort)
             connectingCardCancelled()
           },
+          checkoutLog = checkoutLog,
         )
       },
       state = webViewState,
       navigator = webViewNavigator,
-      client = remember { TrustlyWebViewClient() },
-      chromeClient = remember { TrustlyWebChromeClient() },
+      client = remember(checkoutLog) { TrustlyWebViewClient(checkoutLog) },
+      chromeClient = remember(checkoutLog) { TrustlyWebChromeClient(checkoutLog) },
       modifier = Modifier.matchParentSize(),
     )
     val loadingState = webViewState.loadingState

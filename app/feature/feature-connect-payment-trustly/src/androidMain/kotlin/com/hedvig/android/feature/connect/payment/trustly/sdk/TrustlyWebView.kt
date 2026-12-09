@@ -3,6 +3,7 @@ package com.hedvig.android.feature.connect.payment.trustly.sdk
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.webkit.WebView
+import com.hedvig.android.feature.connect.payment.trustly.ui.TrustlyCheckoutLog
 import com.hedvig.android.logger.logcat
 
 @SuppressLint("ViewConstructor")
@@ -11,6 +12,7 @@ class TrustlyWebView(
   val successHandler: TrustlyCheckoutSuccessHandler?,
   val errorHandler: TrustlyCheckoutErrorHandler?,
   val abortHandler: TrustlyCheckoutAbortHandler?,
+  private val checkoutLog: TrustlyCheckoutLog,
 ) : WebView(activity) {
   init {
     setupWebView(activity)
@@ -19,7 +21,7 @@ class TrustlyWebView(
   private fun setupWebView(activity: Activity) {
     try {
       configWebSettings()
-      addJavascriptInterface(TrustlyJavascriptInterface(activity, this), TrustlyJavascriptInterface.NAME)
+      addJavascriptInterface(TrustlyJavascriptInterface(activity, this, checkoutLog), TrustlyJavascriptInterface.NAME)
     } catch (e: Exception) {
       if (e is WebSettingsException) {
         logcat { "TrustlyWebView: configWebView: Could not config WebSettings | ${e.message}" }

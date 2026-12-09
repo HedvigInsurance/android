@@ -10,6 +10,7 @@ import com.hedvig.android.composewebview.AccompanistWebViewClient
 import com.hedvig.android.composewebview.LoadingState
 import com.hedvig.android.composewebview.WebContent
 import com.hedvig.android.composewebview.WebViewState
+import com.hedvig.android.feature.connect.payment.trustly.ui.TrustlyCheckoutLog
 import com.hedvig.android.logger.TestLogcatLoggingRule
 import org.junit.Rule
 import org.junit.Test
@@ -23,7 +24,7 @@ class TrustlyWebViewClientTest {
   @Test
   fun `a second page load shows as loading again`() {
     val state = WebViewState(WebContent.Url("https://checkout.trustly.com/first"))
-    val client = TrustlyWebViewClient().withState(state)
+    val client = TrustlyWebViewClient(TrustlyCheckoutLog(orderId = "1234")).withState(state)
     val webView = WebView(ApplicationProvider.getApplicationContext())
 
     client.onPageStarted(webView, "https://checkout.trustly.com/first", null)
