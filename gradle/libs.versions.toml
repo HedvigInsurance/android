@@ -1,6 +1,7 @@
 [versions]
 # androidSdkVersions
 compileSdkVersion = "37"
+compileSdkMinorVersion = "1"
 targetSdkVersion = "36"
 minSdkVersion = "24"
 
