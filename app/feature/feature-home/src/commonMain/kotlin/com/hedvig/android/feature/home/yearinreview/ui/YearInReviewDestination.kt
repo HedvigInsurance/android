@@ -1,6 +1,5 @@
 package com.hedvig.android.feature.home.yearinreview.ui
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -21,8 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,16 +29,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.isSpecified
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
@@ -66,6 +60,7 @@ import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import com.hedvig.android.design.system.hedvig.ButtonDefaults
 import com.hedvig.android.design.system.hedvig.HedvigButton
 import com.hedvig.android.design.system.hedvig.HedvigErrorSection
@@ -89,9 +84,9 @@ import hedvig.resources.general_close_button
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -141,13 +136,13 @@ private fun YearInReviewScreen(
       }
 
       is YearInReviewUiState.Content -> {
-        val imagesLoaded = rememberImagesLoaded(
+        val imageAspectRatios = rememberPreloadedImageAspectRatios(
           uiState.stories.mapNotNull {
             (it.media as? YearInReviewMedia.Image)?.url
           },
           imageLoader,
         )
-        if (!imagesLoaded) {
+        if (imageAspectRatios == null) {
           StoriesLoading()
         } else {
           LifecycleStartEffect(Unit) {
@@ -157,7 +152,7 @@ private fun YearInReviewScreen(
           val isScreenReaderOn = rememberIsScreenReaderOn()
           val storyDuration = rememberStoryDuration(isScreenReaderOn)
           LaunchedEffect(storyDuration) { onEvent(YearInReviewEvent.SetStoryDuration(storyDuration)) }
-          StoriesContent(uiState, imageLoader, openUrl, close, onEvent)
+          StoriesContent(uiState, imageAspectRatios, imageLoader, openUrl, close, onEvent)
         }
       }
     }
@@ -175,23 +170,32 @@ private fun StoriesLoading() {
 }
 
 /**
- * Loads every image up front and returns whether all of them are done, so each one is shown from cache
- * the moment its story opens, without a loading gap.
+ * Loads every image up front and returns each one's aspect ratio (width / height) by URL, or null until all
+ * of them are done. Each image is then shown from cache the moment its story opens, already at its final size.
  */
 @Composable
-private fun rememberImagesLoaded(imageUrls: List<String>, imageLoader: ImageLoader): Boolean {
+private fun rememberPreloadedImageAspectRatios(
+  imageUrls: List<String>,
+  imageLoader: ImageLoader,
+): Map<String, Float>? {
   val context = LocalPlatformContext.current
-  val loaded by produceState(false, imageUrls, imageLoader) {
-    coroutineScope {
+  val aspectRatios by produceState<Map<String, Float>?>(null, imageUrls, imageLoader) {
+    value = coroutineScope {
       // Keeps the loading indicator up long enough to read as loading rather than a flash.
-      launch { delay(500.milliseconds) }
-      imageUrls.distinct().forEach { url ->
-        launch { imageLoader.execute(ImageRequest.Builder(context).data(url).build()) }
-      }
+      // launch { delay(500.milliseconds) }
+      imageUrls.distinct().map { url ->
+        async {
+          val image = (imageLoader.execute(ImageRequest.Builder(context).data(url).build()) as? SuccessResult)?.image
+          if (image != null && image.width > 0 && image.height > 0) {
+            url to image.width.toFloat() / image.height
+          } else {
+            null
+          }
+        }
+      }.awaitAll().filterNotNull().toMap()
     }
-    value = true
   }
-  return loaded
+  return aspectRatios
 }
 
 /**
@@ -217,6 +221,7 @@ private fun rememberStoryDuration(isScreenReaderOn: Boolean): Duration {
 @Composable
 private fun StoriesContent(
   uiState: YearInReviewUiState.Content,
+  imageAspectRatios: Map<String, Float>,
   imageLoader: ImageLoader,
   openUrl: (String) -> Unit,
   close: () -> Unit,
@@ -291,6 +296,7 @@ private fun StoriesContent(
       key(story.id) {
         StoryPage(
           story = story,
+          initialMediaAspectRatio = (story.media as? YearInReviewMedia.Image)?.let { imageAspectRatios[it.url] },
           imageLoader = imageLoader,
           isPaused = uiState.isPaused,
           openUrl = openUrl,
@@ -358,41 +364,18 @@ private fun StoryProgressBar(
   }
 }
 
-/** One story, fading in its image, then its title, then its text. */
+/** One story. [initialMediaAspectRatio] sizes the media in the first frame, so nothing moves when it loads. */
 @Composable
 private fun StoryPage(
   story: YearInReviewStory,
+  initialMediaAspectRatio: Float?,
   imageLoader: ImageLoader,
   isPaused: Boolean,
   openUrl: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val mediaAlpha = remember(story.id) { Animatable(0f) }
-  val titleAlpha = remember(story.id) { Animatable(0f) }
-  var showText by remember(story.id) { mutableStateOf(false) }
-  var showAction by remember(story.id) { mutableStateOf(false) }
-  var mediaAspectRatio by remember(story.id) { mutableFloatStateOf(1f) }
+  var mediaAspectRatio by remember(story.id) { mutableFloatStateOf(initialMediaAspectRatio ?: 1f) }
 
-  LaunchedEffect(story.id) {
-    delay(500.milliseconds)
-    // Each part's space is reserved from the start, so nothing moves when the next one appears.
-    if (story.media != null) {
-      mediaAlpha.animateTo(1f, tween(durationMillis = 500))
-      delay(500.milliseconds)
-    }
-    titleAlpha.animateTo(1f, tween(durationMillis = 300))
-    delay(700.milliseconds)
-    showText = true
-    // delay(700.milliseconds)
-    showAction = true
-  }
-  val textBringIntoViewRequester = remember(story.id) { BringIntoViewRequester() }
-  LaunchedEffect(showText) {
-    if (showText) {
-      // Scrolls the text into view in case it is below the visible area.
-      textBringIntoViewRequester.bringIntoView()
-    }
-  }
   val title: @Composable () -> Unit = {
     HedvigText(
       text = story.title,
@@ -400,8 +383,7 @@ private fun StoryPage(
       style = HedvigTheme.typography.bodySmall,
       modifier = Modifier
         .fillMaxWidth()
-        .semantics { heading() }
-        .graphicsLayer { alpha = titleAlpha.value },
+        .semantics { heading() },
     )
   }
   val media: (@Composable (Modifier) -> Unit)? = story.media?.let { media ->
@@ -412,21 +394,16 @@ private fun StoryPage(
         isPaused = isPaused,
         onAspectRatioKnown = { mediaAspectRatio = it },
         modifier = mediaModifier
-          .clip(RoundedCornerShape(16.dp))
-          .graphicsLayer { alpha = mediaAlpha.value },
+          .clip(RoundedCornerShape(16.dp)),
       )
     }
   }
   val text: @Composable () -> Unit = {
-    StoryText(
-      description = story.description,
-      visible = showText,
-      modifier = Modifier.bringIntoViewRequester(textBringIntoViewRequester),
-    )
+    StoryText(description = story.description)
   }
   val actionButton: @Composable () -> Unit = {
     story.action?.let { action ->
-      StoryActionButton(action = action, visible = showAction, openUrl = openUrl)
+      StoryActionButton(action = action, openUrl = openUrl)
     }
   }
   BoxWithConstraints(modifier.padding(16.dp)) {
@@ -484,43 +461,26 @@ private fun StoryPage(
 /** Wide enough to put the media beside the text even in portrait, as on a tablet. */
 private val WideLayoutMinWidth = 600.dp
 
-/** Laid out from the start so its space is reserved, fading in once [visible], and ignoring taps until then. */
 @Composable
-private fun StoryActionButton(action: YearInReviewAction, visible: Boolean, openUrl: (String) -> Unit) {
-  val alpha by animateFloatAsState(
-    targetValue = if (visible) 1f else 0f,
-    animationSpec = tween(durationMillis = 500),
-    label = "actionAlpha",
-  )
+private fun StoryActionButton(action: YearInReviewAction, openUrl: (String) -> Unit) {
   HedvigButton(
     text = action.title,
-    onClick = { if (visible) openUrl(action.url) },
+    onClick = { openUrl(action.url) },
     enabled = true,
-    buttonStyle = ButtonDefaults.ButtonStyle.Primary,
+    buttonStyle = ButtonDefaults.ButtonStyle.PrimaryAlt,
     modifier = Modifier
       .padding(top = 16.dp)
-      .fillMaxWidth()
-      .alpha(alpha),
+      .fillMaxWidth(),
   )
 }
 
-/**
- * Laid out from the start so its space is reserved, fading in once [visible]. The alpha is read only when
- * drawing: [HedvigMarkdownText] re-parses on every recomposition and is empty while it does, which would make
- * the content above it jump.
- */
 @Composable
-private fun StoryText(description: String, visible: Boolean, modifier: Modifier = Modifier) {
-  val alpha = animateFloatAsState(
-    targetValue = if (visible) 1f else 0f,
-    animationSpec = tween(durationMillis = 500),
-    label = "textAlpha",
-  )
+private fun StoryText(description: String, modifier: Modifier = Modifier) {
   HedvigMarkdownText(
     content = description,
     style = HedvigTheme.typography.bodySmall.copy(color = HedvigTheme.colorScheme.textSecondary),
     strongStyle = SpanStyle(color = HedvigTheme.colorScheme.textPrimary),
-    modifier = modifier.graphicsLayer { this.alpha = alpha.value },
+    modifier = modifier,
   )
 }
 
