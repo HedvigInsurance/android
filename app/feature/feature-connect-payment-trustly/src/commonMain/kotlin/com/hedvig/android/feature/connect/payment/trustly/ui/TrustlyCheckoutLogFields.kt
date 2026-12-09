@@ -154,8 +154,30 @@ object TrustlyCheckoutDiagnostics {
     return attachesOfLastOrder
   }
 
-  internal fun detach(log: TrustlyCheckoutLog) {
-    if (active === log) active = null
+  /** Returns whether [log] was the active checkout. */
+  internal fun detach(log: TrustlyCheckoutLog): Boolean {
+    if (active !== log) return false
+    active = null
+    return true
+  }
+
+  /**
+   * Where the open checkout's state is published, so the next process can tell how this one ended with it open. Set
+   * by the Android app at start. Null clears it.
+   */
+  @Volatile
+  internal var processStateSink: ((TrustlyProcessState?) -> Unit)? = null
+
+  /** Publishes [state] when [log] is the active checkout, so a checkout no longer on screen never overwrites it. */
+  internal fun publishProcessState(log: TrustlyCheckoutLog, state: TrustlyProcessState) {
+    if (active !== log) return
+    val sink = processStateSink ?: return
+    runCatching { sink(state) }
+  }
+
+  internal fun clearProcessState() {
+    val sink = processStateSink ?: return
+    runCatching { sink(null) }
   }
 
   /** The result of an activity started for a result with [requestCode]. Logs only the checkout's own redirects. */

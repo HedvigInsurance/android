@@ -76,6 +76,7 @@ class TrustlyCheckoutLog internal constructor(
     val checkoutIndex = stack.indexOfLast(isCheckoutKey)
     stackBelowCheckout = if (checkoutIndex >= 0) stack.take(checkoutIndex) else null
     log("opened", "attach" to attach, "reattached" to (attach > 1), "stackDepth" to stack.size)
+    publishProcessState()
   }
 
   internal fun device(
@@ -119,6 +120,7 @@ class TrustlyCheckoutLog internal constructor(
       ),
       *pageFields(),
     )
+    publishProcessState()
   }
 
   internal fun redirectFailed(url: String?) {
@@ -286,6 +288,7 @@ class TrustlyCheckoutLog internal constructor(
       "frames" to current.frames,
       "secondsOpen" to openedAt.elapsedNow().inWholeSeconds,
     )
+    publishProcessState()
   }
 
   internal fun renderProcessGone(didCrash: Boolean?) {
@@ -303,6 +306,7 @@ class TrustlyCheckoutLog internal constructor(
   internal fun background() {
     backgroundAt = timeSource.markNow()
     log("background", "redirects" to redirects.load(), *pageFields())
+    publishProcessState()
   }
 
   /** Returns whether the member came back with a redirect outstanding, which starts the [afterReturn] checkpoints. */
@@ -328,6 +332,7 @@ class TrustlyCheckoutLog internal constructor(
       "sinceRedirectMs" to redirectAt?.elapsedNow()?.inWholeMilliseconds,
       *pageFields(),
     )
+    publishProcessState()
     return redirectAt != null
   }
 
@@ -372,7 +377,7 @@ class TrustlyCheckoutLog internal constructor(
 
   private fun end(reason: TrustlyLeaveReason, stack: TrustlyStackChange?) {
     if (!ended.compareAndSet(expectedValue = false, newValue = true)) return
-    TrustlyCheckoutDiagnostics.detach(this)
+    if (TrustlyCheckoutDiagnostics.detach(this)) TrustlyCheckoutDiagnostics.clearProcessState()
     log(
       "end",
       "reason" to reason.logName,
@@ -395,6 +400,22 @@ class TrustlyCheckoutLog internal constructor(
         } else {
           emptyArray()
         }
+      ),
+    )
+  }
+
+  /** Stores this checkout's state for the next process to read. Nothing after the checkout ended. */
+  private fun publishProcessState() {
+    if (ended.load()) return
+    TrustlyCheckoutDiagnostics.publishProcessState(
+      this,
+      TrustlyProcessState(
+        orderId = orderId,
+        inBackground = backgroundAt != null,
+        msSinceBackground = backgroundAt?.elapsedNow()?.inWholeMilliseconds,
+        redirects = redirects.load(),
+        msSinceRedirect = lastRedirectAt?.elapsedNow()?.inWholeMilliseconds,
+        step = steps.load(),
       ),
     )
   }
