@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,10 +78,12 @@ internal fun TrustlyDestination(
   navigateUp: () -> Unit,
   finishTrustlyFlow: () -> Unit,
   changePaymentMethod: () -> Unit,
+  backstackKeys: () -> List<Any> = { emptyList() },
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   LogNewSessionAfterRestore(uiState)
   val leavesWithoutConfirming = !showSuccessScreen && uiState is TrustlyUiState.SucceededInConnectingCard
+  val outcomeLog = rememberTrustlyOutcomeLog(uiState, leavesWithoutConfirming)
   LaunchedEffect(leavesWithoutConfirming) {
     if (leavesWithoutConfirming) finishTrustlyFlow()
   }
@@ -96,14 +100,62 @@ internal fun TrustlyDestination(
   }
   TrustlyScreen(
     uiState = uiState,
-    navigateUp = navigateUp,
+    navigateUp = {
+      outcomeLog.action("back")
+      navigateUp()
+    },
     connectingCardSucceeded = { viewModel.emit(TrustlyEvent.ConnectingCardSucceeded) },
     connectingCardFailed = { viewModel.emit(TrustlyEvent.ConnectingCardFailed) },
     connectingCardCancelled = { viewModel.emit(TrustlyEvent.ConnectingCardCancelled) },
-    retryConnectingCard = { viewModel.emit(TrustlyEvent.RetryConnectingCard) },
-    finishTrustlyFlow = finishTrustlyFlow,
-    changePaymentMethod = changePaymentMethod,
+    retryConnectingCard = {
+      outcomeLog.action("retry")
+      viewModel.emit(TrustlyEvent.RetryConnectingCard)
+    },
+    finishTrustlyFlow = {
+      outcomeLog.action("finish")
+      finishTrustlyFlow()
+    },
+    changePaymentMethod = {
+      outcomeLog.action("change_payment_method")
+      changePaymentMethod()
+    },
+    backstackKeys = backstackKeys,
   )
+}
+
+/** Logs the outcome screens shown after a checkout, with the order of that checkout, and what is tapped on them. */
+@Composable
+private fun rememberTrustlyOutcomeLog(uiState: TrustlyUiState, leavesWithoutConfirming: Boolean): TrustlyOutcomeLog {
+  val outcomeLog = remember { TrustlyOutcomeLog() }
+  var orderId: String? by rememberSaveable { mutableStateOf(null) }
+  SideEffect {
+    when (uiState) {
+      is TrustlyUiState.Browsing -> {
+        orderId = trustlyOrderIdOrNull(uiState.url)
+      }
+
+      TrustlyUiState.Loading -> {
+        orderId = null
+      }
+
+      else -> {}
+    }
+    outcomeLog.orderId = orderId
+  }
+  val screen = when (uiState) {
+    TrustlyUiState.SucceededInConnectingCard -> if (leavesWithoutConfirming) "success_without_screen" else "success"
+    TrustlyUiState.CancelledConnectingCard -> "cancelled"
+    TrustlyUiState.FailedToConnectCard -> "failed"
+    is TrustlyUiState.FailedToStartSession -> "session_failed"
+    TrustlyUiState.Loading, is TrustlyUiState.Browsing -> null
+  }
+  DisposableEffect(screen) {
+    if (screen != null) outcomeLog.shown(screen)
+    onDispose {
+      if (screen != null) outcomeLog.left(screen)
+    }
+  }
+  return outcomeLog
 }
 
 /**
@@ -136,6 +188,7 @@ private fun TrustlyScreen(
   retryConnectingCard: () -> Unit,
   finishTrustlyFlow: () -> Unit,
   changePaymentMethod: () -> Unit,
+  backstackKeys: () -> List<Any>,
 ) {
   Surface(
     color = HedvigTheme.colorScheme.backgroundPrimary,
@@ -153,6 +206,7 @@ private fun TrustlyScreen(
           connectingCardSucceeded,
           connectingCardFailed,
           connectingCardCancelled,
+          backstackKeys,
         )
       }
 
@@ -326,8 +380,15 @@ private fun TrustlyBrowser(
   connectingCardSucceeded: () -> Unit,
   connectingCardFailed: () -> Unit,
   connectingCardCancelled: () -> Unit,
+  backstackKeys: () -> List<Any>,
 ) {
-  val checkoutLog = remember(uiState.url) { TrustlyCheckoutLog(trustlyOrderIdOrNull(uiState.url)) }
+  val checkoutLog = remember(uiState.url) {
+    TrustlyCheckoutLog(
+      orderId = trustlyOrderIdOrNull(uiState.url),
+      backstackKeys = backstackKeys,
+      isCheckoutKey = { it is TrustlyKey },
+    )
+  }
   Column {
     TopAppBarWithBack(
       title = stringResource(Res.string.pay_in_explainer_direct_debit_headline),
@@ -376,6 +437,7 @@ private fun TrustlyPreview(
         retryConnectingCard = {},
         finishTrustlyFlow = {},
         changePaymentMethod = {},
+        backstackKeys = { emptyList() },
       )
     }
   }

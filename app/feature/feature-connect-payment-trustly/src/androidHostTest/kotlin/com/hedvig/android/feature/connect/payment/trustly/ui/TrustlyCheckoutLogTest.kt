@@ -1,6 +1,7 @@
 package com.hedvig.android.feature.connect.payment.trustly.ui
 
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.containsExactly
 import assertk.assertions.doesNotContain
 import assertk.assertions.isEqualTo
@@ -72,9 +73,9 @@ class TrustlyCheckoutLogTest {
 
     assertThat(lines).containsExactly(
       "TrustlyCheckout: redirect orderId=8470584808 n=1 scheme=https host=app.bankid.com " +
-        "params=autostarttoken,redirect redirect=null",
+        "params=autostarttoken,redirect redirect=null step=0 heading=none",
       "TrustlyCheckout: redirect orderId=8470584808 n=2 scheme=https host=app.bankid.com " +
-        "params=autostarttoken,redirect redirect=null",
+        "params=autostarttoken,redirect redirect=null step=0 heading=none",
     )
     lines.forEach { assertThat(it).doesNotContain("secret") }
   }
@@ -92,8 +93,9 @@ class TrustlyCheckoutLogTest {
     log.foreground()
 
     assertThat(lines.drop(1)).containsExactly(
-      "TrustlyCheckout: background orderId=42 redirects=1",
-      "TrustlyCheckout: foreground orderId=42 secondsInBackground=30 secondsSinceRedirect=32 redirects=1",
+      "TrustlyCheckout: background orderId=42 redirects=1 step=0 heading=none",
+      "TrustlyCheckout: foreground orderId=42 secondsInBackground=30 secondsSinceRedirect=32 redirects=1 " +
+        "sinceRedirectMs=32000 step=0 heading=none",
     )
   }
 
@@ -109,7 +111,8 @@ class TrustlyCheckoutLogTest {
     log.ended(TrustlyLeaveReason.Success)
 
     assertThat(lines.filter { " end " in it }).containsExactly(
-      "TrustlyCheckout: end orderId=42 reason=abort redirects=1 lastStep=redirect secondsOpen=75",
+      "TrustlyCheckout: end orderId=42 reason=abort redirects=1 lastStep=redirect secondsOpen=75 step=0 " +
+        "heading=none pageLoads=0 requests=0 resourceErrors=0 httpErrors=0 consoleLines=0",
     )
   }
 
@@ -119,10 +122,12 @@ class TrustlyCheckoutLogTest {
     TrustlyCheckoutLog(orderId = null).left(activityFinishing = true)
     TrustlyCheckoutLog(orderId = null).left(activityFinishing = false)
 
+    val counters = "step=0 heading=none pageLoads=0 requests=0 resourceErrors=0 httpErrors=0 consoleLines=0 " +
+      "stack=unknown leftTo=none changingConfigurations=false"
     assertThat(lines).containsExactly(
-      "TrustlyCheckout: end orderId=none reason=toolbar_back redirects=0 lastStep=opened secondsOpen=0",
-      "TrustlyCheckout: end orderId=none reason=activity_finishing redirects=0 lastStep=opened secondsOpen=0",
-      "TrustlyCheckout: end orderId=none reason=left redirects=0 lastStep=opened secondsOpen=0",
+      "TrustlyCheckout: end orderId=none reason=toolbar_back redirects=0 lastStep=opened secondsOpen=0 $counters",
+      "TrustlyCheckout: end orderId=none reason=activity_finishing redirects=0 lastStep=opened secondsOpen=0 $counters",
+      "TrustlyCheckout: end orderId=none reason=left redirects=0 lastStep=opened secondsOpen=0 $counters",
     )
   }
 
@@ -137,7 +142,9 @@ class TrustlyCheckoutLogTest {
     log.left(activityFinishing = false)
 
     assertThat(lines.last()).isEqualTo(
-      "TrustlyCheckout: end orderId=42 reason=left redirects=1 lastStep=page_finished secondsOpen=0",
+      "TrustlyCheckout: end orderId=42 reason=left redirects=1 lastStep=page_finished secondsOpen=0 step=0 " +
+        "heading=none pageLoads=1 requests=0 resourceErrors=0 httpErrors=0 consoleLines=0 stack=unknown leftTo=none " +
+        "changingConfigurations=false",
     )
   }
 
@@ -150,4 +157,186 @@ class TrustlyCheckoutLogTest {
     assertThat(trustlyLeaveReason(toolbarBackPressed = false, activityFinishing = false))
       .isEqualTo(TrustlyLeaveReason.LeftScreen)
   }
+
+  @Test
+  fun `a step is logged when the page shows something new, and its heading rides on the lines after it`() {
+    val time = TestTimeSource()
+    val log = TrustlyCheckoutLog(orderId = "42", timeSource = time)
+    val chooseBank = trustlyPageStep("Välj bank", "/checkout", "Trustly", inputs = 1, buttons = 3, frames = 0)
+
+    log.step(chooseBank)
+    log.step(trustlyPageStep("Välj bank", "/checkout", "Trustly", inputs = 1, buttons = 0, frames = 0))
+    time += 12.seconds
+    log.step(trustlyPageStep("Identifiera dig med BankID", "/checkout", "Trustly", inputs = 0, buttons = 1, frames = 0))
+    log.background()
+
+    assertThat(lines).containsExactly(
+      "TrustlyCheckout: step orderId=42 n=1 heading=\"Välj bank\" route=/checkout title=\"Trustly\" " +
+        "inputs=1 buttons=3 frames=0 secondsOpen=0",
+      "TrustlyCheckout: step orderId=42 n=2 heading=\"Identifiera dig med BankID\" route=/checkout title=\"Trustly\" " +
+        "inputs=0 buttons=1 frames=0 secondsOpen=12",
+      "TrustlyCheckout: background orderId=42 redirects=0 step=2 heading=\"Identifiera dig med BankID\"",
+    )
+  }
+
+  @Test
+  fun `the checkpoints after a return say whether the page did anything since`() {
+    val time = TestTimeSource()
+    val log = TrustlyCheckoutLog(orderId = "42", timeSource = time)
+    log.pageFinished("https://checkout.trustly.com/checkout")
+    log.redirect("bankid:///?autostarttoken=x")
+    log.background()
+    time += 10.seconds
+    assertThat(log.foreground()).isEqualTo(true)
+    time += 5.seconds
+    log.afterReturn()
+    log.requestLoaded()
+    log.console("LOG", "socket closed", "https://checkout.trustly.com/app.js", 1)
+    time += 10.seconds
+    log.afterReturn()
+
+    assertThat(lines.filter { " after_return " in it }).containsExactly(
+      "TrustlyCheckout: after_return orderId=42 seconds=5 pageLoads=0 requests=0 consoleLines=0 stepChanges=0 " +
+        "step=0 heading=none",
+      "TrustlyCheckout: after_return orderId=42 seconds=15 pageLoads=0 requests=1 consoleLines=1 stepChanges=0 " +
+        "step=0 heading=none",
+    )
+    log.background()
+    time += 1.seconds
+    assertThat(log.foreground()).isEqualTo(false)
+  }
+
+  @Test
+  fun `console lines are sanitised, keep only the source's host and path, and do not move the last step`() {
+    val log = TrustlyCheckoutLog(orderId = "42")
+    log.pageFinished("https://checkout.trustly.com/checkout")
+    log.console(
+      "ERROR",
+      "WebSocket is not open: wss://ws.trustly.com/socket?sessionId=secret for 199001011234",
+      "https://checkout.trustly.com/static/app.js?v=secret",
+      12,
+    )
+    log.left(activityFinishing = false)
+
+    assertThat(lines[1]).isEqualTo(
+      "TrustlyCheckout: console orderId=42 level=error message=\"WebSocket is not open: wss://ws.trustly.com/socket " +
+        "for {n}\" source=checkout.trustly.com/static/app.js line=12",
+    )
+    assertThat(lines.last()).contains("lastStep=page_finished")
+    lines.forEach { assertThat(it).doesNotContain("secret") }
+  }
+
+  @Test
+  fun `errors inside the page are logged and counted on the end line`() {
+    val log = TrustlyCheckoutLog(orderId = "42")
+    log.resourceError("https://cdn.trustly.com/a/1234567890/x.js?k=secret", -2, "net::ERR_NAME_NOT_RESOLVED")
+    log.httpError("https://checkout.trustly.com/api/poll?token=secret", 503, false)
+    log.httpError("https://checkout.trustly.com/favicon.ico", 404, false)
+    log.ended(TrustlyLeaveReason.Error)
+
+    assertThat(lines[0]).isEqualTo(
+      "TrustlyCheckout: resource_error orderId=42 code=-2 description=\"net::ERR_NAME_NOT_RESOLVED\" " +
+        "host=cdn.trustly.com path=/a/{id}/x.js isMainFrame=false",
+    )
+    assertThat(lines[1]).isEqualTo(
+      "TrustlyCheckout: http_error orderId=42 status=503 host=checkout.trustly.com path=/api/poll isMainFrame=false",
+    )
+    assertThat(lines.last()).contains("resourceErrors=1 httpErrors=2")
+    lines.forEach { assertThat(it).doesNotContain("secret") }
+  }
+
+  @Test
+  fun `leaving tells a pop from a covered screen and from a replaced stack`() {
+    val below = listOf<Any>("Home", "Payments")
+    val withCheckout = below + Checkout
+    val isCheckout = { key: Any -> key == Checkout }
+    assertThat(trustlyStackChange(below, below, isCheckout)).isEqualTo("popped")
+    assertThat(trustlyStackChange(below, listOf("Home"), isCheckout)).isEqualTo("popped_further")
+    assertThat(trustlyStackChange(below, listOf("Home", "Chat"), isCheckout)).isEqualTo("replaced")
+    assertThat(trustlyStackChange(below, withCheckout + "Chat", isCheckout)).isEqualTo("covered")
+    assertThat(trustlyStackChange(below, withCheckout, isCheckout)).isEqualTo("on_top")
+    assertThat(trustlyStackChange(null, below, isCheckout)).isEqualTo("unknown")
+
+    var stack: List<Any> = withCheckout
+    val log = TrustlyCheckoutLog(orderId = "42", backstackKeys = { stack }, isCheckoutKey = isCheckout)
+    log.opened(attach = 1)
+    stack = below
+    log.left(activityFinishing = false)
+    assertThat(lines.last()).contains("reason=left")
+    assertThat(lines.last()).contains("stack=popped leftTo=String changingConfigurations=false")
+  }
+
+  @Test
+  fun `the same order shown again counts as a reattach, and the active order clears when it ends`() {
+    val first = TrustlyCheckoutLog(orderId = "reattach-1")
+    assertThat(TrustlyCheckoutDiagnostics.attach(first)).isEqualTo(1)
+    assertThat(TrustlyCheckoutDiagnostics.activeOrderId).isEqualTo("reattach-1")
+    first.left(activityFinishing = false, changingConfigurations = true)
+    assertThat(TrustlyCheckoutDiagnostics.activeOrderId).isNull()
+
+    val again = TrustlyCheckoutLog(orderId = "reattach-1")
+    assertThat(TrustlyCheckoutDiagnostics.attach(again)).isEqualTo(2)
+    again.opened(attach = 2)
+    assertThat(lines.last()).isEqualTo(
+      "TrustlyCheckout: opened orderId=reattach-1 attach=2 reattached=true stackDepth=0",
+    )
+    val other = TrustlyCheckoutLog(orderId = "reattach-2")
+    assertThat(TrustlyCheckoutDiagnostics.attach(other)).isEqualTo(1)
+    other.ended(TrustlyLeaveReason.Abort)
+    assertThat(TrustlyCheckoutDiagnostics.activeOrderId).isNull()
+  }
+
+  @Test
+  fun `an activity result is logged for the active checkout's redirects only`() {
+    val log = TrustlyCheckoutLog(orderId = "result-1")
+    TrustlyCheckoutDiagnostics.attach(log)
+    TrustlyCheckoutDiagnostics.activityResult(requestCode = 7, resultCode = 0, hasData = false)
+    TrustlyCheckoutDiagnostics.activityResult(requestCode = 0, resultCode = 0, hasData = false)
+    log.ended(TrustlyLeaveReason.Abort)
+    TrustlyCheckoutDiagnostics.activityResult(requestCode = 0, resultCode = -1, hasData = true)
+
+    assertThat(lines.filter { " activity_result " in it }).containsExactly(
+      "TrustlyCheckout: activity_result orderId=result-1 resultCode=0 hasData=false redirects=0 sinceRedirectMs=none",
+    )
+  }
+
+  @Test
+  fun `main activity lines carry the active order and no query or id`() {
+    TrustlyCheckoutDiagnostics.mainActivityNewIntent(
+      action = "android.intent.action.VIEW",
+      data = "https://hedvig.com/trustly-return/0123456789abcdef?token=secret",
+    )
+    TrustlyCheckoutDiagnostics.mainActivityNotTaskRoot(action = null, isColdStart = true, data = null)
+
+    assertThat(lines).containsExactly(
+      "TrustlyCheckout: main_activity_new_intent orderId=none action=android.intent.action.VIEW scheme=https " +
+        "host=hedvig.com path=/trustly-return/{id}",
+      "TrustlyCheckout: main_activity_not_task_root orderId=none action=none isColdStart=true scheme=none host=none " +
+        "path=none",
+    )
+  }
+
+  @Test
+  fun `outcome screens log what is shown and tapped, with the order before them`() {
+    val time = TestTimeSource()
+    val outcome = TrustlyOutcomeLog(time)
+    outcome.orderId = "42"
+    outcome.action("back")
+    outcome.shown("failed")
+    time += 4.seconds
+    outcome.action("retry")
+    outcome.left("failed")
+    outcome.shown("cancelled")
+    outcome.left("cancelled")
+
+    assertThat(lines).containsExactly(
+      "TrustlyCheckout: outcome_shown orderId=42 screen=failed",
+      "TrustlyCheckout: outcome_action orderId=42 screen=failed action=retry secondsOnScreen=4",
+      "TrustlyCheckout: outcome_left orderId=42 screen=failed action=retry secondsOnScreen=4",
+      "TrustlyCheckout: outcome_shown orderId=42 screen=cancelled",
+      "TrustlyCheckout: outcome_left orderId=42 screen=cancelled action=none secondsOnScreen=0",
+    )
+  }
+
+  private object Checkout
 }

@@ -17,6 +17,7 @@ fun EntryProviderScope<HedvigNavKey>.connectPaymentEntries(backstack: Backstack,
       navigateUp = backstack::navigateUp,
       finishTrustlyFlow = backstack::popBackstack,
       changePaymentMethod = changePaymentMethod,
+      backstackKeys = { backstack.entries.toList() },
     )
   }
 }

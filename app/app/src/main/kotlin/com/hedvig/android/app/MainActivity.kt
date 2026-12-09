@@ -56,6 +56,7 @@ import com.hedvig.android.core.rive.RiveInitializer
 import com.hedvig.android.core.tracking.EventTrackingClient
 import com.hedvig.android.data.settings.datastore.SettingsDataStore
 import com.hedvig.android.design.system.hedvig.datepicker.LocalAppLocale
+import com.hedvig.android.feature.connect.payment.trustly.ui.TrustlyCheckoutDiagnostics
 import com.hedvig.android.feature.onboarding.data.ResetOnboardingSeenUseCase
 import com.hedvig.android.featureflags.FeatureManager
 import com.hedvig.android.language.Language
@@ -230,12 +231,11 @@ class MainActivity : AppCompatActivity() {
         "intent.flags=0x${Integer.toHexString(intent.flags)}"
     }
     if (!isTaskRoot) {
-      logcat {
-        val data = intent.data?.takeIf { intent.action == Intent.ACTION_VIEW }
-        "TrustlyCheckout: main_activity_not_task_root action=${intent.action} " +
-          "isColdStart=${savedInstanceState == null} " +
-          "scheme=${data?.scheme ?: "none"} host=${data?.host ?: "none"} path=${data?.path ?: "none"}"
-      }
+      TrustlyCheckoutDiagnostics.mainActivityNotTaskRoot(
+        action = intent.action,
+        isColdStart = savedInstanceState == null,
+        data = intent.data?.takeIf { intent.action == Intent.ACTION_VIEW }?.toString(),
+      )
     }
     if (savedInstanceState == null) {
       handleDeepLinkIntent(intent)
@@ -246,7 +246,13 @@ class MainActivity : AppCompatActivity() {
     // ACTION_VIEW) set that flag today, so those currently arrive via onCreate above — but an external
     // caller can still trigger this path. Routed through the same handler either way so a deep link is
     // never silently dropped.
-    addOnNewIntentListener { newIntent -> handleDeepLinkIntent(newIntent) }
+    addOnNewIntentListener { newIntent ->
+      TrustlyCheckoutDiagnostics.mainActivityNewIntent(
+        action = newIntent.action,
+        data = newIntent.data?.takeIf { newIntent.action == Intent.ACTION_VIEW }?.toString(),
+      )
+      handleDeepLinkIntent(newIntent)
+    }
 
     backstackController.escapeToOwnTask = { parentStack ->
       NavigationStateBridge.escapeToOwnTask(this@MainActivity, parentStack, serializersModules)
@@ -315,6 +321,13 @@ class MainActivity : AppCompatActivity() {
         )
       }
     }
+  }
+
+  @Deprecated("Overridden only to log the result of the Trustly checkout's redirects")
+  @Suppress("DEPRECATION")
+  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    TrustlyCheckoutDiagnostics.activityResult(requestCode, resultCode, hasData = data != null)
+    super.onActivityResult(requestCode, resultCode, data)
   }
 
   private fun handleDeepLinkIntent(intent: Intent) {

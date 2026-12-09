@@ -14,6 +14,7 @@ import com.hedvig.android.feature.connect.payment.trustly.ui.trustlyOrderIdOrNul
 import com.hedvig.android.logger.logcat
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.time.TimeSource
 import octopus.SetupTrustlyPayoutMutation
 
 @SingleIn(AppScope::class)
@@ -23,6 +24,7 @@ internal class StartTrustlySessionUseCase(
   private val trustlyCallback: TrustlyCallback,
 ) {
   suspend fun invoke(isRetry: Boolean = false): Either<ErrorMessage, TrustlyInitiateProcessUrl> {
+    val startedAt = TimeSource.Monotonic.markNow()
     return either {
       val data = apolloClient
         .mutation(
@@ -32,7 +34,16 @@ internal class StartTrustlySessionUseCase(
           ),
         )
         .safeExecute(::ErrorMessage)
-        .onLeft { logcat { trustlyCheckoutLogLine("session_failed", "reason" to "request", "retry" to isRetry) } }
+        .onLeft {
+          logcat {
+            trustlyCheckoutLogLine(
+              "session_failed",
+              "reason" to "request",
+              "retry" to isRetry,
+              "durationMs" to startedAt.elapsedNow().inWholeMilliseconds,
+            )
+          }
+        }
         .bind()
       val output = data.paymentMethodSetupTrustly
       logcat { "StartTrustlySessionUseCase received status: ${output.status}, url present: ${output.url != null}" }
@@ -42,6 +53,7 @@ internal class StartTrustlySessionUseCase(
           "status" to output.status,
           "orderId" to trustlyOrderIdOrNull(output.url),
           "retry" to isRetry,
+          "durationMs" to startedAt.elapsedNow().inWholeMilliseconds,
         )
       }
       val url = ensureNotNull(output.url) {

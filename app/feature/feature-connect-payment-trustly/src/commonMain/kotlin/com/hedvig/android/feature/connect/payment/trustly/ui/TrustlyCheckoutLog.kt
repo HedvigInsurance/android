@@ -16,15 +16,25 @@ import kotlin.time.TimeSource
  * id, which joins it to the backend's order.
  *
  * Called from the main thread and from the WebView's JavaScript bridge thread.
+ *
+ * [backstackKeys] reads the app's back stack when the screen is left, to tell a pop from the stack being replaced.
  */
 @OptIn(ExperimentalAtomicApi::class)
 class TrustlyCheckoutLog internal constructor(
   internal val orderId: String?,
+  private val backstackKeys: () -> List<Any> = { emptyList() },
+  private val isCheckoutKey: (Any) -> Boolean = { false },
   private val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
   private val openedAt: TimeMark = timeSource.markNow()
   private val redirects = AtomicInt(0)
   private val ended = AtomicBoolean(false)
+  private val pageLoads = AtomicInt(0)
+  private val requests = AtomicInt(0)
+  private val resourceErrors = AtomicInt(0)
+  private val httpErrors = AtomicInt(0)
+  private val consoleLines = AtomicInt(0)
+  private val steps = AtomicInt(0)
 
   @Volatile
   private var lastStep: String = "opened"
@@ -38,7 +48,52 @@ class TrustlyCheckoutLog internal constructor(
   @Volatile
   private var backgroundAt: TimeMark? = null
 
-  internal fun redirect(url: String?) {
+  @Volatile
+  private var page: TrustlyPageStep? = null
+
+  @Volatile
+  private var stackBelowCheckout: List<Any>? = null
+
+  @Volatile
+  private var lastReturn: Return? = null
+
+  /** Counters when the member came back from a redirect, so the checkpoints after it can say what changed since. */
+  private class Return(
+    val at: TimeMark,
+    val pageLoads: Int,
+    val requests: Int,
+    val consoleLines: Int,
+    val steps: Int,
+  )
+
+  /** The checkout was put on screen. [attach] counts how often this order has been, so above 1 it came back. */
+  internal fun opened(attach: Int) {
+    val stack = backstackKeys()
+    val checkoutIndex = stack.indexOfLast(isCheckoutKey)
+    stackBelowCheckout = if (checkoutIndex >= 0) stack.take(checkoutIndex) else null
+    log("opened", "attach" to attach, "reattached" to (attach > 1), "stackDepth" to stack.size)
+  }
+
+  internal fun device(
+    webViewPackage: String?,
+    webViewVersion: String?,
+    powerSave: Boolean?,
+    dataSaver: String?,
+    bankIdInstalled: Boolean?,
+  ) {
+    log(
+      "device",
+      "webViewPackage" to webViewPackage,
+      "webViewVersion" to webViewVersion,
+      "powerSave" to powerSave,
+      "dataSaver" to dataSaver,
+      "bankIdInstalled" to bankIdInstalled,
+      updatesLastStep = false,
+    )
+  }
+
+  /** [handler] is the package that will open [url], `chooser` when the system asks, or none when it cannot tell. */
+  internal fun redirect(url: String?, handler: String? = null, handlerCandidates: Int? = null) {
     val number = redirects.incrementAndFetch()
     outstandingRedirectAt = timeSource.markNow()
     val fields = loggableUrl(url)
@@ -49,6 +104,14 @@ class TrustlyCheckoutLog internal constructor(
       "host" to fields?.host,
       "params" to fields?.queryNames,
       "redirect" to fields?.redirect,
+      *(
+        if (handler != null || handlerCandidates != null) {
+          arrayOf("handler" to handler, "handlerCandidates" to handlerCandidates)
+        } else {
+          emptyArray()
+        }
+      ),
+      *pageFields(),
     )
   }
 
@@ -56,9 +119,41 @@ class TrustlyCheckoutLog internal constructor(
     log("redirect_failed", "n" to redirects.load(), "host" to loggableUrl(url)?.host, priority = LogPriority.WARN)
   }
 
+  /** The result the app that handled the redirect returned, when it returned one. */
+  internal fun activityResult(resultCode: Int, hasData: Boolean) {
+    log(
+      "activity_result",
+      "resultCode" to resultCode,
+      "hasData" to hasData,
+      "redirects" to redirects.load(),
+      "sinceRedirectMs" to outstandingRedirectAt?.elapsedNow()?.inWholeMilliseconds,
+    )
+  }
+
   internal fun popup(url: String?) {
     val fields = loggableUrl(url)
     log("popup", "scheme" to fields?.scheme, "host" to fields?.host)
+  }
+
+  /** A navigation the page attempted, and whether the app took it over ([overridden]) instead of the WebView. */
+  internal fun navigation(
+    url: String?,
+    isMainFrame: Boolean?,
+    hasGesture: Boolean?,
+    isRedirect: Boolean?,
+    overridden: Boolean,
+  ) {
+    val fields = loggableUrl(url)
+    log(
+      "navigation",
+      "scheme" to fields?.scheme,
+      "host" to fields?.host,
+      "path" to fields?.path,
+      "isMainFrame" to isMainFrame,
+      "hasGesture" to hasGesture,
+      "isRedirect" to isRedirect,
+      "overridden" to overridden,
+    )
   }
 
   internal fun pageStarted(url: String?, historyIndex: Int?) {
@@ -68,7 +163,13 @@ class TrustlyCheckoutLog internal constructor(
 
   internal fun pageFinished(url: String?) {
     val fields = loggableUrl(url)
-    log("page_finished", "host" to fields?.host, "path" to fields?.path)
+    log(
+      "page_finished",
+      "n" to pageLoads.incrementAndFetch(),
+      "host" to fields?.host,
+      "path" to fields?.path,
+      "msSinceOpen" to openedAt.elapsedNow().inWholeMilliseconds,
+    )
   }
 
   internal fun pageReloaded(url: String?) {
@@ -76,14 +177,97 @@ class TrustlyCheckoutLog internal constructor(
     log("page_reload", "host" to fields?.host, "path" to fields?.path)
   }
 
-  internal fun mainFrameError(url: String?, errorCode: Int?) {
+  internal fun mainFrameError(url: String?, errorCode: Int?, description: String? = null) {
+    resourceErrors.incrementAndFetch()
     val fields = loggableUrl(url)
     log(
       "page_error",
       "code" to errorCode,
+      "description" to sanitisedQuoted(description, MAX_DESCRIPTION_LENGTH),
       "host" to fields?.host,
       "path" to fields?.path,
       priority = LogPriority.WARN,
+    )
+  }
+
+  /** A request for a part of the page (a script, an image, an api call) failed without a response. */
+  internal fun resourceError(url: String?, errorCode: Int?, description: String?) {
+    resourceErrors.incrementAndFetch()
+    val fields = loggableUrl(url)
+    log(
+      "resource_error",
+      "code" to errorCode,
+      "description" to sanitisedQuoted(description, MAX_DESCRIPTION_LENGTH),
+      "host" to fields?.host,
+      "path" to fields?.path,
+      "isMainFrame" to false,
+      priority = LogPriority.WARN,
+    )
+  }
+
+  internal fun httpError(url: String?, statusCode: Int?, isMainFrame: Boolean?) {
+    httpErrors.incrementAndFetch()
+    val fields = loggableUrl(url)
+    log(
+      "http_error",
+      "status" to statusCode,
+      "host" to fields?.host,
+      "path" to fields?.path,
+      "isMainFrame" to isMainFrame,
+      priority = LogPriority.WARN,
+    )
+  }
+
+  internal fun sslError(url: String?, primaryError: Int?) {
+    log("ssl_error", "primaryError" to primaryError, "host" to loggableUrl(url)?.host, priority = LogPriority.WARN)
+  }
+
+  /** Counts the page's requests, without logging each one. */
+  internal fun requestLoaded() {
+    requests.incrementAndFetch()
+  }
+
+  internal fun console(level: String?, message: String?, sourceUrl: String?, lineNumber: Int?) {
+    val count = consoleLines.incrementAndFetch()
+    if (count > MAX_CONSOLE_LINES) {
+      if (count == MAX_CONSOLE_LINES + 1) log("console_capped", "after" to MAX_CONSOLE_LINES, updatesLastStep = false)
+      return
+    }
+    val source = loggableUrl(sourceUrl)
+    log(
+      "console",
+      "level" to level?.lowercase(),
+      "message" to sanitisedQuoted(message, MAX_CONSOLE_MESSAGE_LENGTH),
+      "source" to source?.host?.let { host -> host + (source.path ?: "") },
+      "line" to lineNumber,
+      updatesLastStep = false,
+    )
+  }
+
+  /** The page opened an alert, confirm, prompt or leave-page dialog. */
+  internal fun jsDialog(type: String, message: String?) {
+    log("js_dialog", "type" to type, "message" to sanitisedQuoted(message, MAX_CONSOLE_MESSAGE_LENGTH))
+  }
+
+  /**
+   * What the page shows right now, read from it every second or two. Logs only when it changed, so each line is one
+   * step of the checkout.
+   */
+  internal fun step(current: TrustlyPageStep?) {
+    if (current == null) return
+    val previous = page
+    page = current
+    if (previous != null && previous.sameStepAs(current)) return
+    log(
+      "step",
+      "n" to steps.incrementAndFetch(),
+      "heading" to current.heading.quoted(),
+      "route" to current.route,
+      "title" to current.title.quoted(),
+      "inputs" to current.inputs,
+      "buttons" to current.buttons,
+      "frames" to current.frames,
+      "secondsOpen" to openedAt.elapsedNow().inWholeSeconds,
     )
   }
 
@@ -91,21 +275,57 @@ class TrustlyCheckoutLog internal constructor(
     log("render_process_gone", "didCrash" to didCrash, priority = LogPriority.ERROR)
   }
 
-  internal fun background() {
-    backgroundAt = timeSource.markNow()
-    log("background", "redirects" to redirects.load())
+  internal fun renderProcessUnresponsive() {
+    log("render_process_unresponsive", *pageFields(), priority = LogPriority.WARN)
   }
 
-  internal fun foreground() {
-    val wentToBackgroundAt = backgroundAt ?: return
+  internal fun renderProcessResponsive() {
+    log("render_process_responsive", *pageFields())
+  }
+
+  internal fun background() {
+    backgroundAt = timeSource.markNow()
+    log("background", "redirects" to redirects.load(), *pageFields())
+  }
+
+  /** Returns whether the member came back with a redirect outstanding, which starts the [afterReturn] checkpoints. */
+  internal fun foreground(): Boolean {
+    val wentToBackgroundAt = backgroundAt ?: return false
     backgroundAt = null
     val redirectAt = outstandingRedirectAt
     outstandingRedirectAt = null
+    if (redirectAt != null) {
+      lastReturn = Return(
+        at = timeSource.markNow(),
+        pageLoads = pageLoads.load(),
+        requests = requests.load(),
+        consoleLines = consoleLines.load(),
+        steps = steps.load(),
+      )
+    }
     log(
       "foreground",
       "secondsInBackground" to wentToBackgroundAt.elapsedNow().inWholeSeconds,
       "secondsSinceRedirect" to redirectAt?.elapsedNow()?.inWholeSeconds,
       "redirects" to redirects.load(),
+      "sinceRedirectMs" to redirectAt?.elapsedNow()?.inWholeMilliseconds,
+      *pageFields(),
+    )
+    return redirectAt != null
+  }
+
+  /** A checkpoint some time after the member came back from a redirect: did the page do anything since? */
+  internal fun afterReturn() {
+    val returned = lastReturn ?: return
+    log(
+      "after_return",
+      "seconds" to returned.at.elapsedNow().inWholeSeconds,
+      "pageLoads" to pageLoads.load() - returned.pageLoads,
+      "requests" to requests.load() - returned.requests,
+      "consoleLines" to consoleLines.load() - returned.consoleLines,
+      "stepChanges" to steps.load() - returned.steps,
+      *pageFields(),
+      updatesLastStep = false,
     )
   }
 
@@ -115,27 +335,66 @@ class TrustlyCheckoutLog internal constructor(
 
   /** The checkout ended through Trustly, or the app refused its url. */
   internal fun ended(reason: TrustlyLeaveReason) {
-    end(reason)
+    end(reason, stack = null)
   }
 
   /** The checkout left the screen. Logs nothing when [ended] already did. */
-  internal fun left(activityFinishing: Boolean) {
-    end(trustlyLeaveReason(toolbarBackPressed = toolbarBackPressed, activityFinishing = activityFinishing))
+  internal fun left(activityFinishing: Boolean, changingConfigurations: Boolean = false) {
+    val stack = runCatching { backstackKeys() }.getOrNull()
+    end(
+      trustlyLeaveReason(toolbarBackPressed = toolbarBackPressed, activityFinishing = activityFinishing),
+      stack = TrustlyStackChange(
+        change = if (stack == null) "unknown" else trustlyStackChange(stackBelowCheckout, stack, isCheckoutKey),
+        leftTo = stack?.lastOrNull()?.let { it::class.simpleName },
+        changingConfigurations = changingConfigurations,
+      ),
+    )
   }
 
-  private fun end(reason: TrustlyLeaveReason) {
+  private class TrustlyStackChange(val change: String, val leftTo: String?, val changingConfigurations: Boolean)
+
+  private fun end(reason: TrustlyLeaveReason, stack: TrustlyStackChange?) {
     if (!ended.compareAndSet(expectedValue = false, newValue = true)) return
+    TrustlyCheckoutDiagnostics.detach(this)
     log(
       "end",
       "reason" to reason.logName,
       "redirects" to redirects.load(),
       "lastStep" to lastStep,
       "secondsOpen" to openedAt.elapsedNow().inWholeSeconds,
+      *pageFields(),
+      "pageLoads" to pageLoads.load(),
+      "requests" to requests.load(),
+      "resourceErrors" to resourceErrors.load(),
+      "httpErrors" to httpErrors.load(),
+      "consoleLines" to consoleLines.load(),
+      *(
+        if (stack != null) {
+          arrayOf(
+            "stack" to stack.change,
+            "leftTo" to stack.leftTo,
+            "changingConfigurations" to stack.changingConfigurations,
+          )
+        } else {
+          emptyArray()
+        }
+      ),
     )
   }
 
-  private fun log(event: String, vararg fields: Pair<String, Any?>, priority: LogPriority = LogPriority.INFO) {
-    lastStep = event
+  /** Where the member is in the checkout, for the lines that say what happened around it. */
+  private fun pageFields(): Array<Pair<String, Any?>> = arrayOf(
+    "step" to steps.load(),
+    "heading" to page?.heading.quoted(),
+  )
+
+  private fun log(
+    event: String,
+    vararg fields: Pair<String, Any?>,
+    priority: LogPriority = LogPriority.INFO,
+    updatesLastStep: Boolean = true,
+  ) {
+    if (updatesLastStep) lastStep = event
     logcat(priority) { trustlyCheckoutLogLine(event, "orderId" to orderId, *fields) }
   }
 }
@@ -258,7 +517,7 @@ internal fun trustlyOrderIdOrNull(url: String?): String? {
     ?.takeIf { SAFE_ORDER_ID.matches(it) }
 }
 
-private fun maskedPath(path: String): String? {
+internal fun maskedPath(path: String): String? {
   if (path.isEmpty()) return null
   return path.split('/').joinToString("/") { segment ->
     if (segment.length >= MIN_MASKED_SEGMENT_LENGTH && segment.any { it.isDigit() }) "{id}" else segment
