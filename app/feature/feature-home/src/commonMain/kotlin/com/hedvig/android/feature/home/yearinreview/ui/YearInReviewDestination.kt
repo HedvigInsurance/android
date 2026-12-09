@@ -86,9 +86,11 @@ import hedvig.resources.general_close_button
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -179,15 +181,21 @@ private class PreloadedMedia {
 }
 
 /**
- * Loads every image and downloads every video, with its first frame, before the stories open. Each image then
- * shows from cache already at its final size, and each video plays from the device with its first frame covering
- * the player until playback draws one.
+ * Loads every image and downloads every video, with its first frame. Each image then shows from cache already at
+ * its final size, and each video plays from the device with its first frame covering the player until playback
+ * draws one.
+ *
+ * The stories open once the images and the videos of the first [VideoStoriesWaitedFor] stories are ready, or after
+ * [MaxPreloadWait] on a slow connection. The other videos keep downloading while the member reads, and one that is
+ * not done when its story opens streams instead.
  */
 @Composable
 private fun rememberPreloadedMedia(stories: List<YearInReviewStory>, imageLoader: ImageLoader): PreloadedMedia {
   val context = LocalPlatformContext.current
   val preloadedMedia = remember(stories) { PreloadedMedia() }
   LaunchedEffect(preloadedMedia, imageLoader) {
+    preloadedMedia.isReady = false
+    val earlyVideoUrls = stories.take(VideoStoriesWaitedFor).mapNotNull { (it.media as? YearInReviewMedia.Video)?.url }
     val images = stories.mapNotNull { it.media as? YearInReviewMedia.Image }.distinctBy { it.url }
     val videos = stories.mapNotNull { it.media as? YearInReviewMedia.Video }.distinctBy { it.url }
 
@@ -212,12 +220,18 @@ private fun rememberPreloadedMedia(stories: List<YearInReviewStory>, imageLoader
           preloadedMedia.videos[media.url] = video
         }
       }
-      (imageLoads + videoDownloads).awaitAll()
+      val earlyVideoDownloads = videos.zip(videoDownloads).filter { it.first.url in earlyVideoUrls }.map { it.second }
+      withTimeoutOrNull(MaxPreloadWait) { (imageLoads + earlyVideoDownloads).awaitAll() }
+      preloadedMedia.isReady = true
     }
-    preloadedMedia.isReady = true
   }
   return preloadedMedia
 }
+
+/** How many stories from the start must have their video downloaded before the stories open. */
+private const val VideoStoriesWaitedFor = 2
+
+private val MaxPreloadWait = 5.seconds
 
 /**
  * How long each story stays up. With a screen reader on, stories wait for the member to move on, since
@@ -576,16 +590,18 @@ private fun StoryMedia(
     )
 
     is YearInReviewMedia.Video -> Box(modifier.background(HedvigTheme.colorScheme.surfacePrimary)) {
+      // Kept as the story opened, so a download finishing while it shows does not restart the player.
+      val openedVideo = remember(media.url) { preloadedVideo }
       var isFirstFrameRendered by remember(media.url) { mutableStateOf(false) }
       YearInReviewVideo(
-        url = preloadedVideo?.uri ?: media.url,
+        url = openedVideo?.uri ?: media.url,
         loop = media.loop,
         isPaused = isPaused,
         onAspectRatioKnown = onAspectRatioKnown,
         onFirstFrameRendered = { isFirstFrameRendered = true },
         modifier = Modifier.fillMaxSize(),
       )
-      val firstFrameUri = preloadedVideo?.firstFrameUri
+      val firstFrameUri = openedVideo?.firstFrameUri
       if (firstFrameUri != null && !isFirstFrameRendered) {
         AsyncImage(
           model = firstFrameUri,

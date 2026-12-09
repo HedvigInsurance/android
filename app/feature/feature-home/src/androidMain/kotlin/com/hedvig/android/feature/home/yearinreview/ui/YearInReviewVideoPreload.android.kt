@@ -24,26 +24,37 @@ internal actual suspend fun preloadYearInReviewVideo(
     if (!file.exists()) {
       download(url, file, directory)
     }
-  } catch (e: IOException) {
+  } catch (e: InterruptedException) {
+    throw e
+  } catch (e: Exception) {
+    // Besides an IOException, a URL that is not http(s) fails the cast in download, and openConnection may throw.
     logcat(LogPriority.WARN, e) { "Year in review video could not be downloaded: $url" }
     return@runInterruptible null
   }
   val firstFrameFile = File(directory, "${file.name}.first-frame.jpg")
   val retriever = MediaMetadataRetriever()
   try {
-    retriever.setDataSource(file.path)
-    if (!firstFrameFile.exists()) {
-      saveFirstFrame(retriever, firstFrameFile, directory)
+    try {
+      retriever.setDataSource(file.path)
+    } catch (e: RuntimeException) {
+      // Not a video, such as an error page served with a 200, so it is deleted to be downloaded again next time.
+      logcat(LogPriority.WARN, e) { "Year in review video could not be read: $url" }
+      file.delete()
+      firstFrameFile.delete()
+      return@runInterruptible null
+    }
+    try {
+      if (!firstFrameFile.exists()) {
+        saveFirstFrame(retriever, firstFrameFile, directory)
+      }
+    } catch (e: Exception) {
+      logcat(LogPriority.WARN, e) { "Year in review video first frame could not be saved: $url" }
     }
     PreloadedYearInReviewVideo(
       uri = Uri.fromFile(file).toString(),
       aspectRatio = aspectRatioOf(retriever),
       firstFrameUri = if (firstFrameFile.exists()) Uri.fromFile(firstFrameFile).toString() else null,
     )
-  } catch (e: Exception) {
-    // The retriever throws a RuntimeException for a file it cannot read, the first frame an IOException.
-    logcat(LogPriority.WARN, e) { "Year in review video could not be read: $url" }
-    PreloadedYearInReviewVideo(uri = Uri.fromFile(file).toString(), aspectRatio = null, firstFrameUri = null)
   } finally {
     retriever.release()
   }
