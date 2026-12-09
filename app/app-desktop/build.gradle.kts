@@ -69,6 +69,7 @@ kotlin {
       implementation(projects.designSystemInternals)
       implementation(projects.experimentsPublic)
       implementation(projects.featureAddonPurchase)
+      implementation(projects.featureChangeMileage)
       implementation(projects.featureChat)
       implementation(projects.featureChipId)
       implementation(projects.featureChooseTier)
