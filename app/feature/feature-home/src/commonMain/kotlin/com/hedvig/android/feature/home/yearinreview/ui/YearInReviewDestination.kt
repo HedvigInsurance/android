@@ -60,7 +60,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.datasource.CollectionPreviewParameterProvider
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -187,7 +186,7 @@ private fun rememberImagesLoaded(imageUrls: List<String>, imageLoader: ImageLoad
   val loaded by produceState(false, imageUrls, imageLoader) {
     coroutineScope {
       // Keeps the loading indicator up long enough to read as loading rather than a flash.
-      launch { delay(600.milliseconds) }
+      launch { delay(500.milliseconds) }
       imageUrls.distinct().forEach { url ->
         launch { imageLoader.execute(ImageRequest.Builder(context).data(url).build()) }
       }
@@ -383,10 +382,10 @@ private fun StoryPage(
       mediaAlpha.animateTo(1f, tween(durationMillis = 500))
       delay(500.milliseconds)
     }
-    titleAlpha.animateTo(1f, tween(durationMillis = 500))
-    delay(1.seconds)
+    titleAlpha.animateTo(1f, tween(durationMillis = 300))
+    delay(700.milliseconds)
     showText = true
-    delay(1.seconds)
+    //delay(700.milliseconds)
     showAction = true
   }
   val textBringIntoViewRequester = remember(story.id) { BringIntoViewRequester() }
@@ -456,13 +455,12 @@ private fun StoryPage(
       )
     } else {
       Column(Modifier.fillMaxSize()) {
-        BoxWithConstraints(
+        Box(
           Modifier
             .weight(1f)
             .fillMaxWidth(),
         ) {
           StoryContentLayout(
-            viewportHeight = maxHeight,
             title = title,
             media = media?.let { { it(Modifier.fillMaxSize()) } },
             mediaAspectRatio = mediaAspectRatio,
@@ -477,11 +475,10 @@ private fun StoryPage(
 }
 
 /**
- * The [title] above the [media] on the left, and the [details] on the right. The media is inset by
- * [MediaHorizontalInset] from the start, and the title spans the inset and the media. The media keeps
- * [mediaAspectRatio] (width / height) and is as large as fits in the height the title leaves and in half the
- * width. The left side is centered vertically, and the [details] start level with the top of the media, or of
- * the title without media, and reach the bottom.
+ * The [title] above the [media] on the left, and the [details] on the right. The title is as wide as the media.
+ * The media keeps [mediaAspectRatio] (width / height) and is as large as fits in the height the title leaves and
+ * in half the width. The left side is centered vertically, and the [details] start level with the top of the
+ * media, or of the title without media, and reach the bottom.
  */
 @Composable
 private fun WideStoryLayout(
@@ -501,25 +498,23 @@ private fun WideStoryLayout(
     val spacing = 16.dp.roundToPx()
     val hasMedia = mediaMeasurables.isNotEmpty()
     val gap = if (hasMedia) 16.dp.roundToPx() else 0
-    val inset = if (hasMedia) MediaHorizontalInset.roundToPx() else 0
 
     fun titleHeight(width: Int): Int = titleMeasurables.sumOf { it.minIntrinsicHeight(width) }
 
     // The title wraps to the media's width, which in turn depends on the title's height. A few rounds settle it.
     fun leftWidthFor(availableHeight: Int): Int =
-      ((availableHeight * mediaAspectRatio).roundToInt() + inset).coerceIn(inset, leftMaxWidth)
+      (availableHeight * mediaAspectRatio).roundToInt().coerceIn(0, leftMaxWidth)
     var leftWidth = if (hasMedia) leftWidthFor(height) else leftMaxWidth
     if (hasMedia) {
       repeat(3) {
         leftWidth = leftWidthFor(height - titleHeight(leftWidth) - gap)
       }
     }
-    val mediaWidth = leftWidth - inset
-    val mediaHeight = if (hasMedia) (mediaWidth / mediaAspectRatio).roundToInt() else 0
+    val mediaHeight = if (hasMedia) (leftWidth / mediaAspectRatio).roundToInt() else 0
     val titlePlaceables = titleMeasurables.map {
       it.measure(Constraints(minWidth = leftWidth, maxWidth = leftWidth))
     }
-    val mediaPlaceables = mediaMeasurables.map { it.measure(Constraints.fixed(mediaWidth, mediaHeight)) }
+    val mediaPlaceables = mediaMeasurables.map { it.measure(Constraints.fixed(leftWidth, mediaHeight)) }
     val titleHeight = titlePlaceables.sumOf { it.height }
     val leftHeight = titleHeight + gap + mediaHeight
     val leftTop = ((height - leftHeight) / 2).coerceAtLeast(0)
@@ -534,7 +529,7 @@ private fun WideStoryLayout(
         y += it.height
       }
       y += gap
-      mediaPlaceables.forEach { it.place(inset, y) }
+      mediaPlaceables.forEach { it.place(0, y) }
       detailsPlaceables.forEach { it.place(leftWidth + spacing, detailsTop) }
     }
   }
@@ -558,6 +553,7 @@ private fun StoryActionButton(action: YearInReviewAction, visible: Boolean, open
     buttonStyle = ButtonDefaults.ButtonStyle.Primary,
     modifier = Modifier
       .padding(top = 16.dp)
+      .fillMaxWidth()
       .alpha(alpha),
   )
 }
@@ -582,21 +578,12 @@ private fun StoryText(description: String, visible: Boolean, modifier: Modifier 
   )
 }
 
-private val MinMediaSize = 120.dp
-
-/** How much further from the screen's sides the media is kept than the text. */
-private val MediaHorizontalInset = 16.dp
-
 /**
- * Stacks [media], [title] and [text] from the top. The media keeps [mediaAspectRatio] (width / height), is
- * centered, and takes all the height [viewportHeight] leaves after the title and text, up to the content's
- * width less [MediaHorizontalInset] on each side. The title and text are measured even before they fade in,
- * so the media does not resize when they appear. The media shrinks down to a height of [MinMediaSize], past
- * which the content grows taller than [viewportHeight], to be scrolled.
+ * Stacks [media], [title] and [text] from the top. The media spans the full width at [mediaAspectRatio]
+ * (width / height), and content taller than the screen is scrolled.
  */
 @Composable
 private fun StoryContentLayout(
-  viewportHeight: Dp,
   title: @Composable () -> Unit,
   media: (@Composable () -> Unit)?,
   mediaAspectRatio: Float,
@@ -615,21 +602,12 @@ private fun StoryContentLayout(
     val textHeight = textPlaceables.sumOf { it.height }
     val hasMedia = mediaMeasurables.isNotEmpty()
     val mediaGap = if (hasMedia) 16.dp.roundToPx() else 0
-    val maxMediaWidth = (width - 2 * MediaHorizontalInset.roundToPx()).coerceAtLeast(0)
-    val mediaHeight = if (hasMedia) {
-      val largestHeight = (maxMediaWidth / mediaAspectRatio).roundToInt()
-      val minHeight = minOf(MinMediaSize.roundToPx(), largestHeight)
-      (viewportHeight.roundToPx() - mediaGap - titleHeight - textHeight).coerceIn(minHeight, largestHeight)
-    } else {
-      0
-    }
-    val mediaWidth = (mediaHeight * mediaAspectRatio).roundToInt().coerceAtMost(maxMediaWidth)
-    val mediaPlaceables = mediaMeasurables.map { it.measure(Constraints.fixed(mediaWidth, mediaHeight)) }
-    val contentHeight = mediaHeight + mediaGap + titleHeight + textHeight
-    val height = maxOf(contentHeight, viewportHeight.roundToPx())
+    val mediaHeight = if (hasMedia) (width / mediaAspectRatio).roundToInt() else 0
+    val mediaPlaceables = mediaMeasurables.map { it.measure(Constraints.fixed(width, mediaHeight)) }
+    val height = mediaHeight + mediaGap + titleHeight + textHeight
     layout(width, height) {
       var y = 0
-      mediaPlaceables.forEach { it.place((width - mediaWidth) / 2, y) }
+      mediaPlaceables.forEach { it.place(0, y) }
       y += mediaHeight + mediaGap
       titlePlaceables.forEach {
         it.place(0, y)
