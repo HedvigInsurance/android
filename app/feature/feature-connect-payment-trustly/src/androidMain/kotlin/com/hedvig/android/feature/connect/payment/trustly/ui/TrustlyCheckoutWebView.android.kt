@@ -34,13 +34,11 @@ internal actual fun TrustlyCheckoutWebView(
   val webViewNavigator = rememberWebViewNavigator()
 
   LaunchedEffect(url) {
-    // The page gets the `TrustlyAndroid` JavaScript interface, so only an https checkout may be loaded into it.
-    if (!url.trim().startsWith("https://", ignoreCase = true)) {
-      logcat(LogPriority.ERROR) { "Trustly Webview: refusing to load a non-https checkout url" }
-      connectingCardFailed()
-      return@LaunchedEffect
-    }
-    webViewNavigator.loadUrl(url)
+    loadTrustlyCheckoutUrl(
+      url = url,
+      loadUrl = { webViewNavigator.loadUrl(it) },
+      onRefused = connectingCardFailed,
+    )
   }
 
   Box(modifier) {
@@ -80,4 +78,14 @@ internal actual fun TrustlyCheckoutWebView(
       }
     }
   }
+}
+
+internal fun loadTrustlyCheckoutUrl(url: String, loadUrl: (String) -> Unit, onRefused: () -> Unit) {
+  // The page gets the `TrustlyAndroid` JavaScript interface, so only an https checkout may be loaded into it.
+  if (!url.trim().startsWith("https://", ignoreCase = true)) {
+    logcat(LogPriority.ERROR) { "Trustly Webview: refusing to load a non-https checkout url" }
+    onRefused()
+    return
+  }
+  loadUrl(url)
 }
