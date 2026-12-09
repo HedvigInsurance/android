@@ -1,6 +1,8 @@
 package com.hedvig.android.feature.connect.payment.trustly.ui
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,7 +40,7 @@ internal actual fun TrustlyCheckoutWebView(
 ) {
   val webViewState = rememberSaveableWebViewState()
   val webViewNavigator = rememberWebViewNavigator()
-  val activity = LocalContext.current as? Activity
+  val activity = LocalContext.current.findActivityOrNull()
   val lifecycleOwner = LocalLifecycleOwner.current
 
   DisposableEffect(checkoutLog, lifecycleOwner) {
@@ -124,4 +126,10 @@ internal fun loadTrustlyCheckoutUrl(url: String, loadUrl: (String) -> Unit, onRe
     return
   }
   loadUrl(url)
+}
+
+private fun Context.findActivityOrNull(): Activity? = when (this) {
+  is Activity -> this
+  is ContextWrapper -> baseContext.findActivityOrNull()
+  else -> null
 }

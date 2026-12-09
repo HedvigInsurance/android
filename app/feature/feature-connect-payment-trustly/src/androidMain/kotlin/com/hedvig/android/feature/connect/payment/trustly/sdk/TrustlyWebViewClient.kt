@@ -33,7 +33,9 @@ class TrustlyWebViewClient(
   }
 
   override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail?): Boolean {
-    checkoutLog.renderProcessGone(detail?.didCrash())
+    checkoutLog.renderProcessGone(
+      didCrash = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) detail?.didCrash() else null,
+    )
     return super.onRenderProcessGone(view, detail)
   }
 
