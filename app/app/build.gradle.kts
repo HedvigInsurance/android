@@ -26,7 +26,7 @@ android {
     applicationId = "com.hedvig"
 
     versionCode = 43
-    versionName = "14.7.1"
+    versionName = "14.7.2"
   }
 
   androidResources {
@@ -195,6 +195,7 @@ dependencies {
   implementation(projects.featureAddonPurchase)
   implementation(projects.featureChat)
   implementation(projects.featureChipId)
+  implementation(projects.featureChangeMileage)
   implementation(projects.featureChooseTier)
   implementation(projects.featureChooseTierNavigation)
   implementation(projects.featureClaimChat)

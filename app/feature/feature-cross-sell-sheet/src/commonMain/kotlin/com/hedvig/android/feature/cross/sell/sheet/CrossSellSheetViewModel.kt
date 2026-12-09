@@ -154,6 +154,7 @@ internal fun CrossSellInfoType.toCrossSellSource(): CrossSellInput {
   return when (this) {
     CrossSellInfoType.Addon -> smartCrossSellInput(FlowSource.ADDON, null)
     is CrossSellInfoType.ChangeTier -> smartCrossSellInput(FlowSource.CHANGE_TIER, null)
+    is CrossSellInfoType.ChangeMileage -> smartCrossSellInput(FlowSource.CHANGE_MILEAGE, null)
     is CrossSellInfoType.ClosedClaim -> smartCrossSellInput(FlowSource.CLOSED_CLAIM, info.id)
     CrossSellInfoType.EditCoInsured -> smartCrossSellInput(FlowSource.EDIT_COINSURED, null)
     is CrossSellInfoType.MovingFlow -> smartCrossSellInput(FlowSource.MOVING, null)

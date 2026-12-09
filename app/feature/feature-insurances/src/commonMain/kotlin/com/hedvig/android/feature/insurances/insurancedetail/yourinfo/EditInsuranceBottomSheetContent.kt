@@ -29,6 +29,8 @@ import com.hedvig.android.design.system.hedvig.RadioGroup
 import com.hedvig.android.design.system.hedvig.RadioOption
 import com.hedvig.android.design.system.hedvig.RadioOptionId
 import com.hedvig.android.design.system.hedvig.Surface
+import hedvig.resources.CHANGE_MILEAGE_OPTION_SUBTITLE
+import hedvig.resources.CHANGE_MILEAGE_OPTION_TITLE
 import hedvig.resources.CONTRACT_CHANGE_INFORMATION_TITLE
 import hedvig.resources.CONTRACT_EDIT_COINSURED
 import hedvig.resources.EDIT_COOWNER_SUBTITLE
@@ -57,18 +59,29 @@ internal fun EditInsuranceBottomSheetContent(
   isPaymentProtection: Boolean,
   allowTerminatingInsurance: Boolean,
   allowRemovingAddon: Boolean,
+  allowChangeMileage: Boolean,
   allowChangeAddress: Boolean,
   onEditCoInsuredClick: () -> Unit,
   onEditCoOwnersClick: () -> Unit,
   onChangeTierClick: () -> Unit,
   onCancelInsuranceClick: () -> Unit,
   onRemoveAddonClick: () -> Unit,
+  onChangeMileageClick: () -> Unit,
   onChangeAddressClick: () -> Unit,
   onDismiss: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   var selectedItemId: String? by rememberSaveable { mutableStateOf(null) }
   val options = buildList {
+    if (allowChangeMileage) {
+      add(
+        RadioOption(
+          RadioOptionId("6"),
+          stringResource(Res.string.CHANGE_MILEAGE_OPTION_TITLE),
+          stringResource(Res.string.CHANGE_MILEAGE_OPTION_SUBTITLE),
+        ),
+      )
+    }
     if (allowChangeTier) {
       add(
         RadioOption(
@@ -179,6 +192,10 @@ internal fun EditInsuranceBottomSheetContent(
             onChangeAddressClick()
           }
 
+          "6" if allowChangeMileage -> {
+            onChangeMileageClick()
+          }
+
           else -> {}
         }
       },
@@ -208,6 +225,7 @@ private fun PreviewEditInsuranceBottomSheetContent() {
         allowChangeTier = true,
         isPaymentProtection = false,
         allowRemovingAddon = true,
+        allowChangeMileage = true,
         allowChangeAddress = true,
         onChangeTierClick = {},
         onEditCoInsuredClick = {},
@@ -215,6 +233,7 @@ private fun PreviewEditInsuranceBottomSheetContent() {
         onDismiss = {},
         onCancelInsuranceClick = {},
         onRemoveAddonClick = {},
+        onChangeMileageClick = {},
         onChangeAddressClick = {},
         modifier = Modifier.padding(horizontal = 16.dp),
       )

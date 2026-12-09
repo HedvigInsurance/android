@@ -44,14 +44,6 @@ Before the 2026 KMP-readiness migration the graph showed 62 KMP modules with iOS
 
 `renovate.json` is a file which Renovate looks at in order to be able to suggest upgrading private artifacts to their latest version.
 
-## Removing unused resources
-
-The [android-remove-unused-resources-plugin](https://github.com/irgaly/android-remove-unused-resources-plugin/tree/main#usage)
-plugin is used to achieve this. This will run on CI using [this task](./.github/workflows/unused-resources.yml), but to run locally one can also just do
-`./gradlew :app:lint -Prur.lint.onlyUnusedResources`
-And then
-`./gradlew :app:removeUnusedResourcesDebug`
-
 ## Sharing code with iOS via HedvigShared
 
 The `:umbrella` module produces the binary the iOS app consumes for shared KMP code — exported module list in `app/umbrella/build.gradle.kts`. Two distribution paths:

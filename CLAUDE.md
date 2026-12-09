@@ -58,10 +58,6 @@ The same app also runs as a desktop (JVM) application. If a feature fails to com
 
 # Generate module dependency graph and summary (requires graphviz: brew install graphviz)
 ./gradlew :generateProjectDependencyGraph --no-configuration-cache
-
-# Find unused resources
-./gradlew :app:lint -Prur.lint.onlyUnusedResources
-./gradlew :app:removeUnusedResourcesDebug
 ```
 
 ## Architecture
@@ -718,7 +714,6 @@ GitHub Actions workflows (in `.github/workflows/`):
 - **upload-to-play-store.yml** - Production releases
 - **graphql-schema.yml** - Schema updates
 - **strings.yml** - Translation updates
-- **unused-resources.yml** - Resource cleanup checks
 - **umbrella.yml** - Publishes the iOS umbrella framework on weeknights, or on manual trigger, after ios-shared.yml passes (a manual run can skip it with `skip_ios_shared`)
 - **ios-shared.yml** - Daily on macOS: iOS simulator tests of every iOS module, the release device framework link and its checks
 
