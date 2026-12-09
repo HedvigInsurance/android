@@ -62,6 +62,13 @@ sealed class CrossSellInfoType() {
     override val extraInfo: Map<String, Any?>? = null
   }
 
+  data class ChangeMileage(
+    override val contractId: String,
+  ) : CrossSellInfoType() {
+    override val source: String = "changeMileage"
+    override val extraInfo: Map<String, Any?>? = null
+  }
+
   data object Addon : CrossSellInfoType() {
     override val source: String = "addon"
     override val extraInfo: Map<String, Any?>? = null

@@ -22,7 +22,7 @@ doctor = "0.12.1"
 easylauncher = "6.4.1"
 googleServices = "4.5.0"
 gradleDevelocity = "4.6.1"
-kctfork = "0.14.0"
+kctfork = "0.16.0"
 kmpNativeCoroutines = "1.0.6"
 kotlin = "2.4.21"
 kotlinpoet = "2.4.0"
@@ -83,6 +83,7 @@ datadogKtor = "1.8.0"
 dependencyAnalysis = "3.20.0"
 firebaseCrashlyticsBuildtools = "3.0.8"
 junit = "4.13.2"
+konsist = "1.0.0-beta.1"
 kotlinx-serialization = "1.12.0"
 kotlinxDatetime = "0.8.0-0.6.x-compat"
 media3 = "1.11.1"
@@ -211,6 +212,7 @@ jetbrains-lifecycle-viewmodel-navigation3 = { module = "org.jetbrains.androidx.l
 jetbrains-navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "jetbrains-navigation3" }
 jetbrains-navigationevent-compose = { module = "org.jetbrains.androidx.navigationevent:navigationevent-compose", version.ref = "jetbrains-navigationevent" }
 junit = { module = "junit:junit", version.ref = "junit" }
+konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 kctfork-ksp = { module = "dev.zacsweers.kctfork:ksp", version.ref = "kctfork" }
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }

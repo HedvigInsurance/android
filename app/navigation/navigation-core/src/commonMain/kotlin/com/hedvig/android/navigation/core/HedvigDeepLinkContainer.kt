@@ -8,6 +8,7 @@ import dev.zacsweers.metro.SingleIn
 
 interface HedvigDeepLinkContainer {
   val home: List<String> // Home destination, the start destination of the app
+  val yearInReview: List<String> // The year in review stories, opened from home
   val helpCenter: List<String> // The help center root screen
   val helpCenterCommonTopic: List<String> // A common topic inside the help center
   val helpCenterQuestion: List<String> // A specific question inside the help center
@@ -73,6 +74,10 @@ interface HedvigDeepLinkContainer {
   val changeTierWithoutContractId: List<String>
   val changeTierWithContractId: List<String> // The screen where member can change tier and deductible
 
+  // The screen where member can choose which car insurance to change the yearly mileage for
+  val changeMileageWithoutContractId: List<String>
+  val changeMileageWithContractId: List<String> // The screen where member can change the yearly mileage of a car
+
   val claimDetails: List<String> // The screen where member can see the details of a specific claim
 
   val insuranceEvidence: List<String> // The screen where member can generate insurance evidence
@@ -119,6 +124,10 @@ internal class HedvigDeepLinkContainerImpl(
   // Sample url: https://hedvigdevelop.page.link/help-center/question?id=2
   override val helpCenterQuestion: List<String> = baseDeepLinkDomains.map { baseDeepLinkDomain ->
     "$baseDeepLinkDomain/help-center/question?id={id}"
+  }
+
+  override val yearInReview: List<String> = baseDeepLinkDomains.map { baseDeepLinkDomain ->
+    "$baseDeepLinkDomain/year-in-review"
   }
 
   override val puppyGuide: List<String> = baseDeepLinkDomains.map { baseDeepLinkDomain ->
@@ -202,6 +211,12 @@ internal class HedvigDeepLinkContainerImpl(
   }
   override val changeTierWithContractId: List<String> = baseDeepLinkDomains.map { baseDeepLinkDomain ->
     "$baseDeepLinkDomain/change-tier?contractId={contractId}"
+  }
+  override val changeMileageWithoutContractId: List<String> = baseDeepLinkDomains.map { baseDeepLinkDomain ->
+    "$baseDeepLinkDomain/change-mileage"
+  }
+  override val changeMileageWithContractId: List<String> = baseDeepLinkDomains.map { baseDeepLinkDomain ->
+    "$baseDeepLinkDomain/change-mileage?contractId={contractId}"
   }
   override val claimDetails: List<String> = baseDeepLinkDomains.map { baseDeepLinkDomain ->
     "$baseDeepLinkDomain/claim-details?claimId={claimId}"

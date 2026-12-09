@@ -159,17 +159,17 @@
   <string name="CHANGE_ADDRESS_YOU_PLUS">You + %1$d</string>
   <string name="CHANGE_INSURANCE_AMOUNT_PROCESSING">Fetching insurance amount...</string>
   <string name="CHANGE_MILEAGE_CURRENT_LABEL">Current</string>
-  <string name="CHANGE_MILEAGE_EMPTY_STATE">You have no car insurance where the mileage can be changed</string>
-  <string name="CHANGE_MILEAGE_INFO_BUTTON">How far do I drive?</string>
-  <string name="CHANGE_MILEAGE_INFO_TEXT">Include all driving over a year, by everyone who drives the car. It may help to compare the odometer reading with the one from last year's inspection.</string>
-  <string name="CHANGE_MILEAGE_LABEL">Mileage per year</string>
-  <string name="CHANGE_MILEAGE_LOADING_STATE">Fetching mileage options...</string>
-  <string name="CHANGE_MILEAGE_NOTICE">If the car is driven further than you have chosen, the compensation can be lower in case of damage. You can change the mileage whenever you want.</string>
-  <string name="CHANGE_MILEAGE_OPTION_SUBTITLE">How far the car is driven per year</string>
+  <string name="CHANGE_MILEAGE_EMPTY_STATE">None of your insurances have mileage you can change</string>
+  <string name="CHANGE_MILEAGE_INFO_BUTTON">How is mileage calculated?</string>
+  <string name="CHANGE_MILEAGE_INFO_TEXT">Include all driving over a year, whoever's driving. To check, compare the odometer today with the reading from the last inspection.</string>
+  <string name="CHANGE_MILEAGE_LABEL">Mileage</string>
+  <string name="CHANGE_MILEAGE_LOADING_STATE">Getting prices…</string>
+  <string name="CHANGE_MILEAGE_NOTICE">If the car is driven further than this, a claim payout could be lower. You can update your mileage anytime.</string>
+  <string name="CHANGE_MILEAGE_OPTION_SUBTITLE">How far the car is driven each year</string>
   <string name="CHANGE_MILEAGE_OPTION_TITLE">Change mileage</string>
-  <string name="CHANGE_MILEAGE_PICKER_SUBTITLE">How far the car is driven per year, by everyone who drives it</string>
-  <string name="CHANGE_MILEAGE_SCREEN_SUBTITLE">Choose how far the car is driven per year</string>
-  <string name="CHANGE_MILEAGE_SUCCESS" formatted="false">Your mileage will be %1$s from %2$s, and your new price is %3$s.</string>
+  <string name="CHANGE_MILEAGE_PICKER_SUBTITLE">All driving counts, whoever's behind the wheel</string>
+  <string name="CHANGE_MILEAGE_SCREEN_SUBTITLE">Pick what fits best</string>
+  <string name="CHANGE_MILEAGE_SUCCESS">Your updates will be effective from %1$s.</string>
   <string name="CHANGE_MILEAGE_SUMMARY_FOOTER">Your new price will be charged from your next payment.</string>
   <string name="CHANGE_PAYOUT_METHOD_BUTTON_LABEL">Change payout account</string>
   <string name="CHANGE_TIER_BUTTON_TITLE">Change coverage level</string>

@@ -18,8 +18,10 @@ import com.hedvig.android.logger.logcat
 import com.hedvig.android.molecule.public.MoleculePresenter
 import com.hedvig.android.molecule.public.MoleculePresenterScope
 import com.hedvig.android.molecule.public.MoleculeViewModel
+import com.hedvig.android.shared.foreverui.ui.data.ForeverCampaignMessage
 import com.hedvig.android.shared.foreverui.ui.data.ForeverData
 import com.hedvig.android.shared.foreverui.ui.data.ForeverRepository
+import com.hedvig.android.shared.foreverui.ui.data.GetForeverCampaignMessagesUseCase
 import com.hedvig.android.shared.foreverui.ui.ui.ForeverEvent.RetryLoadReferralData
 import com.hedvig.android.shared.foreverui.ui.ui.ForeverEvent.ShowedReferralCodeSubmissionError
 import com.hedvig.android.shared.foreverui.ui.ui.ForeverEvent.SubmitNewReferralCode
@@ -29,12 +31,14 @@ import dev.zacsweers.metro.Inject
 @HedvigViewModel(ActivityRetainedScope::class)
 class ForeverViewModel(
   foreverRepository: ForeverRepository,
+  getForeverCampaignMessagesUseCase: GetForeverCampaignMessagesUseCase,
   private val languageService: LanguageService,
   private val hedvigBuildConstants: HedvigBuildConstants,
 ) : MoleculeViewModel<ForeverEvent, ForeverUiState>(
     ForeverUiState.Loading,
     ForeverPresenter(
       foreverRepository = foreverRepository,
+      getForeverCampaignMessagesUseCase = getForeverCampaignMessagesUseCase,
     ),
   ) {
   fun referralShareUrl(code: String): String = buildString {
@@ -48,6 +52,7 @@ class ForeverViewModel(
 
 internal class ForeverPresenter(
   private val foreverRepository: ForeverRepository,
+  private val getForeverCampaignMessagesUseCase: GetForeverCampaignMessagesUseCase,
 ) : MoleculePresenter<ForeverEvent, ForeverUiState> {
   @Composable
   override fun MoleculePresenterScope<ForeverEvent>.present(lastState: ForeverUiState): ForeverUiState {
@@ -55,6 +60,9 @@ internal class ForeverPresenter(
     var foreverDataLoadIteration by remember { mutableIntStateOf(0) }
     var referralCodeToSubmit by remember { mutableStateOf<String?>(null) }
     var showSuccessSnackbar by remember { mutableStateOf(false) }
+    var campaignMessages by remember {
+      mutableStateOf((lastState as? ForeverUiState.Success)?.campaignMessages.orEmpty())
+    }
 
     CollectEvents { event ->
       when (event) {
@@ -104,6 +112,16 @@ internal class ForeverPresenter(
       )
     }
 
+    LaunchedEffect(foreverDataLoadIteration) {
+      campaignMessages = getForeverCampaignMessagesUseCase.invoke().fold(
+        ifLeft = {
+          logcat(LogPriority.INFO) { "Could not load Forever campaign messages, showing none: $it" }
+          emptyList()
+        },
+        ifRight = { it },
+      )
+    }
+
     LaunchedEffect(referralCodeToSubmit) {
       val codeToSubmit = referralCodeToSubmit ?: return@LaunchedEffect
       val state = currentState as? ForeverUiState.Success ?: return@LaunchedEffect
@@ -127,7 +145,11 @@ internal class ForeverPresenter(
     }
     return when (val state = currentState) {
       ForeverUiState.Error, ForeverUiState.Loading -> state
-      is ForeverUiState.Success -> state.copy(showReferralCodeSuccessfullyChangedMessage = showSuccessSnackbar)
+
+      is ForeverUiState.Success -> state.copy(
+        showReferralCodeSuccessfullyChangedMessage = showSuccessSnackbar,
+        campaignMessages = campaignMessages,
+      )
     }
   }
 }
@@ -153,5 +175,6 @@ sealed interface ForeverUiState {
     val reloading: Boolean,
     val referralCodeErrorMessage: ForeverRepository.ReferralError?,
     val showReferralCodeSuccessfullyChangedMessage: Boolean,
+    val campaignMessages: List<ForeverCampaignMessage> = emptyList(),
   ) : ForeverUiState
 }

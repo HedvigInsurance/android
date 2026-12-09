@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - develop
+      - feat/maker-days-change-mileage
   workflow_dispatch:
 
 concurrency:

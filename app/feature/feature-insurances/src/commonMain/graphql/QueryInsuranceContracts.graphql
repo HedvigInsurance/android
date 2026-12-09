@@ -57,6 +57,7 @@ fragment ContractFragment on Contract {
   supportsMoving
   supportsCoInsured
   supportsChangeTier
+  supportsChangeMileage
   supportsCoOwners
   supportsTermination
   supportsWithdrawal
