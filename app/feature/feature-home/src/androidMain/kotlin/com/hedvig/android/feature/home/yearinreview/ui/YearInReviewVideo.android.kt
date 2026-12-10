@@ -29,24 +29,31 @@ import com.hedvig.android.logger.logcat
 @Composable
 internal actual fun YearInReviewVideo(
   url: String,
+  loop: Boolean,
   isPaused: Boolean,
   onAspectRatioKnown: (Float) -> Unit,
+  onFirstFrameRendered: () -> Unit,
   modifier: Modifier,
 ) {
   val context = LocalContext.current
-  val player = remember(context, url) {
+  val player = remember(context, url, loop) {
     ExoPlayer.Builder(context).build().apply {
       setMediaItem(MediaItem.fromUri(url))
-      repeatMode = Player.REPEAT_MODE_ONE
+      repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
       volume = 0f
       prepare()
     }
   }
   val currentOnAspectRatioKnown by rememberUpdatedState(onAspectRatioKnown)
+  val currentOnFirstFrameRendered by rememberUpdatedState(onFirstFrameRendered)
   DisposableEffect(player) {
     val listener = object : Player.Listener {
       override fun onPlayerError(error: PlaybackException) {
         logcat(LogPriority.WARN, error) { "Year in review video failed to play" }
+      }
+
+      override fun onRenderedFirstFrame() {
+        currentOnFirstFrameRendered()
       }
 
       override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -69,8 +76,11 @@ internal actual fun YearInReviewVideo(
   AndroidView(
     factory = { viewContext ->
       PlayerView(viewContext).apply {
-        this.player = player
+        // Turned off before the player is attached: attaching shows the controller, and turning it off
+        // afterwards fades it out, so it would flash on screen.
         useController = false
+        controllerAutoShow = false
+        this.player = player
         resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
         // Leaves the placeholder behind the player visible until the first frame is drawn.
         setShutterBackgroundColor(Color.TRANSPARENT)

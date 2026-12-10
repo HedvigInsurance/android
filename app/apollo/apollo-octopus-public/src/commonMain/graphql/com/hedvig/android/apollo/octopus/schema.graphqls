@@ -6701,6 +6701,10 @@ type YearInReviewArticle {
   """
   fileUrl: String
   """
+  Whether the file (for example a video or animation) should be played on loop.
+  """
+  loopMedia: Boolean!
+  """
   Call to action for the article, for example shown as a button. Null when the article has no action.
   """
   action: YearInReviewAction
