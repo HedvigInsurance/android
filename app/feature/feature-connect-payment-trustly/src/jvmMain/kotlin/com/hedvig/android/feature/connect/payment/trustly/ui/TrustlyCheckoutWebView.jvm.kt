@@ -7,6 +7,7 @@ import com.hedvig.android.design.system.hedvig.NotAvailableOnDesktop
 @Composable
 internal actual fun TrustlyCheckoutWebView(
   url: String,
+  checkoutLog: TrustlyCheckoutLog,
   connectingCardSucceeded: () -> Unit,
   connectingCardFailed: () -> Unit,
   connectingCardCancelled: () -> Unit,

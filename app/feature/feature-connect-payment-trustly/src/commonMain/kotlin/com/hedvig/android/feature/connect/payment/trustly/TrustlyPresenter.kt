@@ -37,7 +37,7 @@ internal class TrustlyPresenter(
       if (connectingCardFailed) return@LaunchedEffect
       if (cancelledConnectingCard) return@LaunchedEffect
       if (succeededInConnectingCard) return@LaunchedEffect
-      startTrustlySessionUseCase.invoke().fold(
+      startTrustlySessionUseCase.invoke(isRetry = loadIteration > 0).fold(
         ifLeft = {
           startSessionError = it
           browsing = null
