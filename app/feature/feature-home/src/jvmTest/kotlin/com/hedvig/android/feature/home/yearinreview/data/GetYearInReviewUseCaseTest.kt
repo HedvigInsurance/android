@@ -32,7 +32,7 @@ internal class GetYearInReviewUseCaseTest {
     get() = testApolloClientRule.apolloClient
 
   @Test
-  fun `the articles become stories in order, keeping their image and action`() = runTest {
+  fun `the articles become stories in order, keeping their image, its looping and action`() = runTest {
     apolloClient.registerTestResponse(
       YearInReviewQuery(),
       YearInReviewQuery.Data(OctopusFakeResolver) {
@@ -42,12 +42,14 @@ internal class GetYearInReviewUseCaseTest {
               title = "first"
               description = "first description"
               fileUrl = "https://example.com/first.png"
+              loopMedia = true
               action = null
             },
             buildYearInReviewArticle {
               title = "second"
               description = "second description"
               fileUrl = null
+              loopMedia = false
               action = buildYearInReviewAction {
                 title = "Read more"
                 url = "https://example.com"
@@ -67,7 +69,7 @@ internal class GetYearInReviewUseCaseTest {
             "0",
             "first",
             "first description",
-            YearInReviewMedia.Image("https://example.com/first.png"),
+            YearInReviewMedia.Image("https://example.com/first.png", loop = true),
             null,
           ),
           YearInReviewStory(
@@ -109,7 +111,7 @@ internal class GetYearInReviewUseCaseTest {
       "https://example.com/a.webm?width=400",
       "https://example.com/a.mp4#t=2",
     ).forEach { url ->
-      assertThat(yearInReviewMedia(url)).isEqualTo(YearInReviewMedia.Video(url))
+      assertThat(yearInReviewMedia(url, loop = true)).isEqualTo(YearInReviewMedia.Video(url, loop = true))
     }
   }
 
@@ -122,7 +124,7 @@ internal class GetYearInReviewUseCaseTest {
       "https://example.com/a",
       "https://example.com/image?format=mp4",
     ).forEach { url ->
-      assertThat(yearInReviewMedia(url)).isEqualTo(YearInReviewMedia.Image(url))
+      assertThat(yearInReviewMedia(url, loop = true)).isEqualTo(YearInReviewMedia.Image(url, loop = true))
     }
   }
 }

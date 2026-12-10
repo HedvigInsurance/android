@@ -26,10 +26,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -84,9 +86,11 @@ import hedvig.resources.general_close_button
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -136,13 +140,8 @@ private fun YearInReviewScreen(
       }
 
       is YearInReviewUiState.Content -> {
-        val imageAspectRatios = rememberPreloadedImageAspectRatios(
-          uiState.stories.mapNotNull {
-            (it.media as? YearInReviewMedia.Image)?.url
-          },
-          imageLoader,
-        )
-        if (imageAspectRatios == null) {
+        val preloadedMedia = rememberPreloadedMedia(uiState.stories, imageLoader)
+        if (!preloadedMedia.isReady) {
           StoriesLoading()
         } else {
           LifecycleStartEffect(Unit) {
@@ -152,7 +151,7 @@ private fun YearInReviewScreen(
           val isScreenReaderOn = rememberIsScreenReaderOn()
           val storyDuration = rememberStoryDuration(isScreenReaderOn)
           LaunchedEffect(storyDuration) { onEvent(YearInReviewEvent.SetStoryDuration(storyDuration)) }
-          StoriesContent(uiState, imageAspectRatios, imageLoader, openUrl, close, onEvent)
+          StoriesContent(uiState, preloadedMedia, imageLoader, openUrl, close, onEvent)
         }
       }
     }
@@ -169,34 +168,70 @@ private fun StoriesLoading() {
   }
 }
 
+/** Media fetched before the stories open, so none of it is still loading when its story shows. */
+@Stable
+private class PreloadedMedia {
+  /** Width / height of each loaded image and downloaded video, by its URL. */
+  val aspectRatios = mutableStateMapOf<String, Float>()
+
+  /** Each downloaded video, by its URL. */
+  val videos = mutableStateMapOf<String, PreloadedYearInReviewVideo>()
+
+  var isReady by mutableStateOf(false)
+}
+
 /**
- * Loads every image up front and returns each one's aspect ratio (width / height) by URL, or null until all
- * of them are done. Each image is then shown from cache the moment its story opens, already at its final size.
+ * Loads every image and downloads every video, with its first frame. Each image then shows from cache already at
+ * its final size, and each video plays from the device with its first frame covering the player until playback
+ * draws one.
+ *
+ * The stories open once the images and the videos of the first [VideoStoriesWaitedFor] stories are ready, or after
+ * [MaxPreloadWait] on a slow connection. The other videos keep downloading while the member reads, and one that is
+ * not done when its story opens streams instead.
  */
 @Composable
-private fun rememberPreloadedImageAspectRatios(
-  imageUrls: List<String>,
-  imageLoader: ImageLoader,
-): Map<String, Float>? {
+private fun rememberPreloadedMedia(stories: List<YearInReviewStory>, imageLoader: ImageLoader): PreloadedMedia {
   val context = LocalPlatformContext.current
-  val aspectRatios by produceState<Map<String, Float>?>(null, imageUrls, imageLoader) {
-    value = coroutineScope {
-      // Keeps the loading indicator up long enough to read as loading rather than a flash.
-      // launch { delay(500.milliseconds) }
-      imageUrls.distinct().map { url ->
+  val preloadedMedia = remember(stories) { PreloadedMedia() }
+  LaunchedEffect(preloadedMedia, imageLoader) {
+    preloadedMedia.isReady = false
+    val earlyVideoUrls = stories.take(VideoStoriesWaitedFor).mapNotNull { (it.media as? YearInReviewMedia.Video)?.url }
+    val images = stories.mapNotNull { it.media as? YearInReviewMedia.Image }.distinctBy { it.url }
+    val videos = stories.mapNotNull { it.media as? YearInReviewMedia.Video }.distinctBy { it.url }
+
+    /** Loads the image at [url] into the image loader's cache, returning its width / height. */
+    suspend fun loadImage(url: String, loop: Boolean): Float? {
+      val request = ImageRequest.Builder(context).data(url).animationLoop(loop).build()
+      val image = (imageLoader.execute(request) as? SuccessResult)?.image ?: return null
+      return if (image.width > 0 && image.height > 0) image.width.toFloat() / image.height else null
+    }
+
+    coroutineScope {
+      val imageLoads = images.map { media ->
         async {
-          val image = (imageLoader.execute(ImageRequest.Builder(context).data(url).build()) as? SuccessResult)?.image
-          if (image != null && image.width > 0 && image.height > 0) {
-            url to image.width.toFloat() / image.height
-          } else {
-            null
-          }
+          loadImage(media.url, media.loop)?.let { preloadedMedia.aspectRatios[media.url] = it }
         }
-      }.awaitAll().filterNotNull().toMap()
+      }
+      val videoDownloads = videos.map { media ->
+        async {
+          val video = preloadYearInReviewVideo(context, media.url) ?: return@async
+          video.firstFrameUri?.let { loadImage(it, loop = false) }
+          video.aspectRatio?.let { preloadedMedia.aspectRatios[media.url] = it }
+          preloadedMedia.videos[media.url] = video
+        }
+      }
+      val earlyVideoDownloads = videos.zip(videoDownloads).filter { it.first.url in earlyVideoUrls }.map { it.second }
+      withTimeoutOrNull(MaxPreloadWait) { (imageLoads + earlyVideoDownloads).awaitAll() }
+      preloadedMedia.isReady = true
     }
   }
-  return aspectRatios
+  return preloadedMedia
 }
+
+/** How many stories from the start must have their video downloaded before the stories open. */
+private const val VideoStoriesWaitedFor = 2
+
+private val MaxPreloadWait = 5.seconds
 
 /**
  * How long each story stays up. With a screen reader on, stories wait for the member to move on, since
@@ -221,7 +256,7 @@ private fun rememberStoryDuration(isScreenReaderOn: Boolean): Duration {
 @Composable
 private fun StoriesContent(
   uiState: YearInReviewUiState.Content,
-  imageAspectRatios: Map<String, Float>,
+  preloadedMedia: PreloadedMedia,
   imageLoader: ImageLoader,
   openUrl: (String) -> Unit,
   close: () -> Unit,
@@ -290,13 +325,14 @@ private fun StoriesContent(
           )
         },
     ) {
-      val story = uiState.currentStory
+      val currentStory = uiState.currentStory
       // A fresh page per story, so the previous story's revealed parts are not animated out showing the next
       // story's content.
-      key(story.id) {
+      key(currentStory.id) {
         StoryPage(
-          story = story,
-          initialMediaAspectRatio = (story.media as? YearInReviewMedia.Image)?.let { imageAspectRatios[it.url] },
+          story = currentStory,
+          initialMediaAspectRatio = currentStory.media?.let { preloadedMedia.aspectRatios[it.url] },
+          preloadedVideo = currentStory.media?.let { preloadedMedia.videos[it.url] },
           imageLoader = imageLoader,
           isPaused = uiState.isPaused,
           openUrl = openUrl,
@@ -369,6 +405,7 @@ private fun StoryProgressBar(
 private fun StoryPage(
   story: YearInReviewStory,
   initialMediaAspectRatio: Float?,
+  preloadedVideo: PreloadedYearInReviewVideo?,
   imageLoader: ImageLoader,
   isPaused: Boolean,
   openUrl: (String) -> Unit,
@@ -390,6 +427,7 @@ private fun StoryPage(
     { mediaModifier ->
       StoryMedia(
         media = media,
+        preloadedVideo = preloadedVideo,
         imageLoader = imageLoader,
         isPaused = isPaused,
         onAspectRatioKnown = { mediaAspectRatio = it },
@@ -530,6 +568,7 @@ private fun StoryContentLayout(
 @Composable
 private fun StoryMedia(
   media: YearInReviewMedia,
+  preloadedVideo: PreloadedYearInReviewVideo?,
   imageLoader: ImageLoader,
   isPaused: Boolean,
   onAspectRatioKnown: (Float) -> Unit,
@@ -537,7 +576,7 @@ private fun StoryMedia(
 ) {
   when (media) {
     is YearInReviewMedia.Image -> AsyncImage(
-      model = media.url,
+      model = ImageRequest.Builder(LocalPlatformContext.current).data(media.url).animationLoop(media.loop).build(),
       contentDescription = null,
       imageLoader = imageLoader,
       contentScale = ContentScale.Crop,
@@ -551,12 +590,27 @@ private fun StoryMedia(
     )
 
     is YearInReviewMedia.Video -> Box(modifier.background(HedvigTheme.colorScheme.surfacePrimary)) {
+      // Kept as the story opened, so a download finishing while it shows does not restart the player.
+      val openedVideo = remember(media.url) { preloadedVideo }
+      var isFirstFrameRendered by remember(media.url) { mutableStateOf(false) }
       YearInReviewVideo(
-        url = media.url,
+        url = openedVideo?.uri ?: media.url,
+        loop = media.loop,
         isPaused = isPaused,
         onAspectRatioKnown = onAspectRatioKnown,
+        onFirstFrameRendered = { isFirstFrameRendered = true },
         modifier = Modifier.fillMaxSize(),
       )
+      val firstFrameUri = openedVideo?.firstFrameUri
+      if (firstFrameUri != null && !isFirstFrameRendered) {
+        AsyncImage(
+          model = firstFrameUri,
+          contentDescription = null,
+          imageLoader = imageLoader,
+          contentScale = ContentScale.Crop,
+          modifier = Modifier.fillMaxSize(),
+        )
+      }
     }
   }
 }
@@ -586,7 +640,7 @@ private val previewStories = listOf(
     id = "0",
     title = "Du har varit med oss i 412 dagar",
     description = "Tack för att du är **medlem hos Hedvig**.",
-    media = YearInReviewMedia.Image("https://example.com/first.png"),
+    media = YearInReviewMedia.Image("https://example.com/first.png", loop = false),
     action = null,
   ),
   YearInReviewStory(
@@ -594,7 +648,7 @@ private val previewStories = listOf(
     title = "Antal hanterade skador",
     description = "**Vi hjälpte till med 29 125 skador under året.** Hela 2 000 fler än förra året, och de " +
       "flesta av dem fick sin ersättning samma dag som de anmälde skadan i appen.",
-    media = YearInReviewMedia.Image("https://example.com/second.gif"),
+    media = YearInReviewMedia.Image("https://example.com/second.gif", loop = true),
     action = YearInReviewAction(title = "Läs mer", url = "https://example.com"),
   ),
   YearInReviewStory(
