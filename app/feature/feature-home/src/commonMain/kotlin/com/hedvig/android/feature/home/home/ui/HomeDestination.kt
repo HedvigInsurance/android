@@ -843,12 +843,12 @@ private fun HomeScreenSuccess(
     }
 
     /**
-     * Opens the collapsed hero in one go on a mouse wheel scroll toward the top that the list leaves unused. Compose
-     * hands a wheel event to a scrollable only when that scrollable can scroll in the event's direction, so with the
-     * list at its top such an event reaches neither the list nor [heroCollapseConnection], which opens the hero only
-     * from scroll the list could not use. A negative y scroll delta scrolls toward the top. Only a mostly vertical
-     * wheel scroll counts, since the list also leaves mostly horizontal ones unused. Touch drags and trackpad pans are
-     * other event types, which Compose always passes through the connection, so they open the hero there.
+     * Opens the collapsed hero in one go on a mouse wheel scroll or trackpad pan toward the top that the list leaves
+     * unused. Compose hands these events to a scrollable only when that scrollable can scroll in the event's
+     * direction, so with the list at its top such an event reaches neither the list nor [heroCollapseConnection],
+     * which opens the hero only from scroll the list could not use. A negative y delta moves toward the top. Only a
+     * mostly vertical one counts, since the list also leaves mostly horizontal ones unused. Touch drags always pass
+     * through the connection, so they open the hero there.
      */
     val reopenHeroOnUnusedScroll = remember {
       Modifier.pointerInput(Unit) {
@@ -858,8 +858,11 @@ private fun HomeScreenSuccess(
             while (true) {
               val event = awaitPointerEvent()
               val change = event.changes.firstOrNull() ?: continue
-              if (event.type != PointerEventType.Scroll) continue
-              val delta = change.scrollDelta
+              val delta = when (event.type) {
+                PointerEventType.Scroll -> change.scrollDelta
+                PointerEventType.PanMove -> change.panOffset
+                else -> continue
+              }
               if (abs(delta.y) <= abs(delta.x)) continue
               if (delta.y > 0f) {
                 reopening?.cancel()
