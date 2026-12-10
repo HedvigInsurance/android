@@ -13,6 +13,9 @@ hedvig {
 }
 
 kotlin {
+  android {
+    withHostTest {}
+  }
   sourceSets {
     commonMain.dependencies {
       implementation(libs.apollo.api)
@@ -47,6 +50,13 @@ kotlin {
     androidMain.dependencies {
       implementation(libs.androidx.other.browser)
       implementation(projects.composeWebview)
+    }
+    getByName("androidHostTest").dependencies {
+      implementation(libs.androidx.junit)
+      implementation(libs.assertK)
+      implementation(libs.junit)
+      implementation(libs.robolectric)
+      implementation(projects.loggingTest)
     }
     jvmTest.dependencies {
       implementation(libs.assertK)

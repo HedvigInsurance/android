@@ -1,6 +1,7 @@
 package com.hedvig.android.feature.connect.payment.trustly.sdk
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.webkit.JavascriptInterface
 import androidx.core.net.toUri
@@ -42,14 +43,15 @@ class TrustlyJavascriptInterface(
   }
 
   private fun handleRedirect(urlString: String?) {
+    if (urlString == null) return
     try {
       val intent = Intent(Intent.ACTION_VIEW).apply {
-        data = urlString?.toUri()
+        data = urlString.toUri()
       }
       activity.startActivityForResult(intent, 0)
-    } catch (e: Error) {
+    } catch (e: ActivityNotFoundException) {
       logcat {
-        "TrustlyAndroidSDK: handleRedirect: Could not redirect to host ${urlString?.toUri()?.host} | ${e.message}"
+        "TrustlyAndroidSDK: handleRedirect: Could not redirect to host ${urlString.toUri().host} | ${e.message}"
       }
     }
   }
