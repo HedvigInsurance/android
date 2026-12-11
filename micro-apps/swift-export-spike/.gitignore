@@ -5,3 +5,4 @@ DerivedData/
 *.xcodeproj
 *.xcworkspace
 Derived/
+KMP-NativeCoroutines-1.0.6/
