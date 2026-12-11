@@ -1,0 +1,7 @@
+*.xcframework
+.build/
+.swiftpm/
+DerivedData/
+*.xcodeproj
+*.xcworkspace
+Derived/
