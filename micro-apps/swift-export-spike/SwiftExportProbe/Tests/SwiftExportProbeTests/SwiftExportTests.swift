@@ -1,3 +1,4 @@
+import Authlib
 import DataImportantMessages
 import Foundation
 import HedvigShared
@@ -110,6 +111,16 @@ final class SwiftExportTests: XCTestCase {
         }
     }
 
+    func testCompatibilityAsyncSequenceStillCompilesAndRuns() async throws {
+        let probe = SwiftExportProbe()
+        var values: [Int32] = []
+        for try await value in asyncSequence(for: probe.countTo(n: 3)) {
+            values.append(value)
+        }
+        print("COMPATREPORT asyncSequence(for:) values=\(values)")
+        XCTAssertEqual(values, [1, 2, 3])
+    }
+
     func testThrowsAnnotated() {
         let probe = SwiftExportProbe()
         do {
@@ -145,6 +156,13 @@ final class SwiftExportTests: XCTestCase {
         XCTAssertTrue(sink.lines.contains { $0.contains("inputs called") })
         // The service resolves from the same graph without a request.
         _ = holder.publicImportantMessagesService()
+    }
+
+    func testDataClassEqualityHashAndDescription() {
+        let a = AccessToken(token: "t", expiryInSeconds: 60)
+        let b = AccessToken(token: "t", expiryInSeconds: 60)
+        print("EQREPORT a==b \(a == b) a.isEqual(b) \(a.isEqual(b)) hashEqual \(a.hash == b.hash) description=\(a.description) copy=\(a.copy(token: "u", expiryInSeconds: 1).description)")
+        XCTAssertTrue(a.isEqual(b))
     }
 
     /// KT-90382 repro: 10,000 returned Kotlin objects, then count the live ones.

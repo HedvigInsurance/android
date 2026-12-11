@@ -67,6 +67,13 @@ kotlin {
     }
   }
 
+  // SPIKE: the Swift package binary gets the same -Oz as the Objective-C framework, so sizes compare like for like.
+  targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>().configureEach {
+    binaries.configureEach {
+      binaryOption("smallBinary", "true")
+    }
+  }
+
   sourceSets {
     commonMain.dependencies {
       for (projectToExport in projectsToExport) {

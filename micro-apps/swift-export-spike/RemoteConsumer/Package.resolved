@@ -1,0 +1,15 @@
+{
+  "originHash" : "e4b52c63db2c0ee81c2f9d3be80909324277fcde293c1b4f00f557edd70c44c1",
+  "pins" : [
+    {
+      "identity" : "remote-umbrella",
+      "kind" : "localSourceControl",
+      "location" : "/private/tmp/claude-501/s/326180172001/scratchpad/remote-umbrella",
+      "state" : {
+        "revision" : "6a5797f78b366d13e252a83fc30218d91496cdb9",
+        "version" : "0.0.1"
+      }
+    }
+  ],
+  "version" : 3
+}
