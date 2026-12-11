@@ -31,8 +31,6 @@ import com.hedvig.android.logger.IosLogcatLogger
 import com.hedvig.android.logger.LogcatLogger
 import com.hedvig.android.network.clients.AccessTokenFetcher
 import com.hedvig.android.network.clients.NetworkLogPolicy
-import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
-import com.rickclephas.kmp.nativecoroutines.NativeSuspend
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Inject
@@ -50,24 +48,16 @@ import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import kotlin.concurrent.AtomicReference
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 import kotlinx.coroutines.runBlocking
 import octopus.PayingMemberPhoneNumberQuery
-import platform.Foundation.NSDate
-import platform.Foundation.NSError
-import platform.Foundation.NSRunLoop
-import platform.Foundation.dateWithTimeIntervalSinceNow
-import platform.Foundation.runUntilDate
 
 /** A feature's reads, written the way a feature module writes them. */
 @Inject
 class ExampleService(private val apolloClient: ApolloClient) {
-  @NativeCoroutines
   suspend fun memberId(): String = iosReadOrThrow {
     apolloClient.query(PayingMemberPhoneNumberQuery()).safeExecute().bind().currentMember.id
   }
@@ -158,7 +148,7 @@ class IosGraphTest {
     val graph = testGraph()
     val sent = graph.httpClient.answerWith(MEMBER_JSON)
 
-    val delivered = iosGraphHolder { graph }.exampleService().memberIdNative().await()
+    val delivered = deliver { iosGraphHolder { graph }.exampleService().memberId() }
 
     assertThat(delivered.value).isEqualTo("member-1")
     val headers = sent.single()
@@ -171,10 +161,10 @@ class IosGraphTest {
     val graph = testGraph()
     graph.httpClient.answerWith(null)
 
-    val delivered = iosGraphHolder { graph }.exampleService().memberIdNative().await()
+    val delivered = deliver { iosGraphHolder { graph }.exampleService().memberId() }
 
     assertThat(delivered.value).isNull()
-    val failure = delivered.error?.userInfo?.get("KotlinException") as? ReadFailure
+    val failure = delivered.error as? ReadFailure
     assertThat(failure?.kind).isEqualTo(ReadFailureKind.OTHER)
   }
 
@@ -183,10 +173,10 @@ class IosGraphTest {
     val graph = testGraph(accessTokenFetcher = noTokenFetcher)
     val sent = graph.httpClient.answerWith(UNAUTHENTICATED_JSON)
 
-    val delivered = iosGraphHolder { graph }.exampleService().memberIdNative().await()
+    val delivered = deliver { iosGraphHolder { graph }.exampleService().memberId() }
 
     assertThat(sent.single()[HttpHeaders.Authorization]).isNull()
-    val failure = delivered.error?.userInfo?.get("KotlinException") as? ReadFailure
+    val failure = delivered.error as? ReadFailure
     assertThat(failure?.kind).isEqualTo(ReadFailureKind.UNAUTHENTICATED)
   }
 
@@ -195,10 +185,10 @@ class IosGraphTest {
     val graph = testGraph(accessTokenFetcher = throwingFetcher)
     val sent = graph.httpClient.answerWith(MEMBER_JSON)
 
-    val delivered = iosGraphHolder { graph }.exampleService().memberIdNative().await()
+    val delivered = deliver { iosGraphHolder { graph }.exampleService().memberId() }
 
     assertThat(sent).isEmpty()
-    val failure = delivered.error?.userInfo?.get("KotlinException") as? ReadFailure
+    val failure = delivered.error as? ReadFailure
     assertThat(failure?.kind).isEqualTo(ReadFailureKind.NETWORK)
   }
 
@@ -266,30 +256,17 @@ internal fun HttpClient.answerWith(json: String?): List<Headers> {
   return sent
 }
 
-internal class Delivered<T>(val value: T?, val error: NSError?)
+internal class Delivered<T>(val value: T?, val error: Throwable?)
 
-/** Starts the read as Swift does and runs the main loop until its callback arrives. */
-internal fun <T> NativeSuspend<T>.await(): Delivered<T> {
-  val delivered = AtomicReference<Delivered<T>?>(null)
-  this(
-    { value, unit ->
-      delivered.value = Delivered(value, null)
-      unit
-    },
-    { error, unit ->
-      delivered.value = Delivered(null, error)
-      unit
-    },
-    { error, unit ->
-      delivered.value = Delivered(null, error)
-      unit
-    },
-  )
-  val start = TimeSource.Monotonic.markNow()
-  while (delivered.value == null && start.elapsedNow() < 10.seconds) {
-    NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.01))
+/** Runs the read to completion and returns its value, or the exception it failed with, as Swift's `try await` sees it. */
+internal fun <T> deliver(read: suspend () -> T): Delivered<T> = runBlocking {
+  try {
+    Delivered(read(), null)
+  } catch (e: CancellationException) {
+    throw e
+  } catch (e: Throwable) {
+    Delivered(null, e)
   }
-  return checkNotNull(delivered.value) { "The read did not finish" }
 }
 
 private const val ACCESS_TOKEN = "test-access-token"

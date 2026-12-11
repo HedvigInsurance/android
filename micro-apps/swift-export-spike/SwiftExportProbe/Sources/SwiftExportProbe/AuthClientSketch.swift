@@ -1,6 +1,5 @@
 import Authlib
 import Foundation
-import KMPNativeCoroutinesAsync
 
 /// Three `AuthenticationClientAuthLib` calls written against the Swift export API. Compile-only: nothing here runs in
 /// the tests, since every call would reach the auth service.
@@ -16,15 +15,6 @@ public final class AuthClientSketch {
         let result = try await repository.submitOtp(verifyUrl: verifyUrl, otp: code)
         if let success = result as? SubmitOtpResult.Success {
             return success.loginAuthorizationCode.code
-        }
-        throw URLError(.badServerResponse)
-    }
-
-    /// The same call unchanged from Ugglan, through KMP-NativeCoroutines' compatibility overload.
-    public func submitUnchanged(verifyUrl: String, code: String) async throws -> String {
-        let data = try await asyncFunction(for: repository.submitOtp(verifyUrl: verifyUrl, otp: code))
-        if let data = data as? SubmitOtpResult.Success {
-            return data.loginAuthorizationCode.code
         }
         throw URLError(.badServerResponse)
     }

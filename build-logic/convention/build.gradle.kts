@@ -24,7 +24,7 @@ dependencies {
   // `hedvig.settings` precompiled settings plugin loads them, the convention plugins' handler code
   // (ApolloHandler, ComposeHandler, ...) can reference their types at runtime, and both settings and
   // project scripts apply them by id without a version, keeping the catalog the single source of truth.
-  // Kotlin compiler plugins (metro, kmpNativeCoroutines, ksp) must sit on the same classloader as the
+  // Kotlin compiler plugins (metro, ksp) must sit on the same classloader as the
   // Kotlin plugin, which is exactly here. Add new build plugins to this list. AGP carries the
   // com.android.{application,library,lint,kotlin.multiplatform.library} ids and KGP carries
   // org.jetbrains.kotlin.{android,jvm,multiplatform}, so only the remaining ids need their own marker.
@@ -40,7 +40,6 @@ dependencies {
   implementation(libs.gradleDevelocity.gradlePlugin)
   implementation(libs.ksp.gradlePlugin)
   implementation(libs.metro.gradlePlugin)
-  implementation(libs.kmpNativeCoroutines.gradlePlugin)
   implementation(libs.cacheFix.gradlePlugin)
   implementation(libs.crashlytics.gradlePlugin)
   implementation(libs.datadog.gradlePlugin)

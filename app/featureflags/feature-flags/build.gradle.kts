@@ -2,7 +2,6 @@ plugins {
   id("hedvig.multiplatform.library.ios")
   id("hedvig.multiplatform.library.android")
   id("hedvig.gradle.plugin")
-  id("com.rickclephas.kmp.nativecoroutines")
 }
 
 hedvig {

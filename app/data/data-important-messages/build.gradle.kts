@@ -1,7 +1,6 @@
 plugins {
   id("hedvig.multiplatform.library.ios")
   id("hedvig.gradle.plugin")
-  id("com.rickclephas.kmp.nativecoroutines")
 }
 
 hedvig {
@@ -31,9 +30,4 @@ kotlin {
       implementation(projects.iosDataBridge)
     }
   }
-}
-
-// SPIKE: KMP-NativeCoroutines Swift export compatibility mode.
-nativeCoroutines {
-  swiftExport = true
 }

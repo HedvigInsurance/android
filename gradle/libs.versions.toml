@@ -24,7 +24,6 @@ easylauncher = "6.4.1"
 googleServices = "4.6.0"
 gradleDevelocity = "4.6.1"
 kctfork = "0.16.0"
-kmpNativeCoroutines = "1.0.8"
 kotlin = "2.5.0"
 kotlinpoet = "2.4.0"
 kotlinter = "5.7.0"
@@ -282,7 +281,6 @@ datadog-gradlePlugin = { module = "com.datadoghq.dd-sdk-android-gradle-plugin:co
 dedebug-gradlePlugin = { module = "com.autonomousapps.dedebug:com.autonomousapps.dedebug.gradle.plugin", version.ref = "dedebug" }
 googleServices-gradlePlugin = { module = "com.google.gms.google-services:com.google.gms.google-services.gradle.plugin", version.ref = "googleServices" }
 gradleDevelocity-gradlePlugin = { module = "com.gradle.develocity:com.gradle.develocity.gradle.plugin", version.ref = "gradleDevelocity" }
-kmpNativeCoroutines-gradlePlugin = { module = "com.rickclephas.kmp.nativecoroutines:com.rickclephas.kmp.nativecoroutines.gradle.plugin", version.ref = "kmpNativeCoroutines" }
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 kotlinSerialization-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
 kotlinter-gradlePlugin = { module = "org.jmailen.gradle:kotlinter-gradle", version.ref = "kotlinter" }
@@ -313,7 +311,6 @@ dependencyAnalysis = { id = "com.autonomousapps.dependency-analysis", version.re
 doctor = { id = "com.osacky.doctor", version.ref = "doctor" }
 googleServices = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 gradleDevelocity = { id = "com.gradle.develocity", version.ref = "gradleDevelocity" }
-kmpNativeCoroutines = { id = "com.rickclephas.kmp.nativecoroutines", version.ref = "kmpNativeCoroutines" }
 kotlin = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

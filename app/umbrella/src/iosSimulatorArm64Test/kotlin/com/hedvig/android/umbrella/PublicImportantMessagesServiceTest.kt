@@ -37,7 +37,7 @@ class PublicImportantMessagesServiceTest {
     val graph = testGraph()
     graph.baseHttpClient.answerWith(MESSAGES_JSON)
 
-    val delivered = iosGraphHolder { graph }.publicImportantMessagesService().messagesNative().await()
+    val delivered = deliver { iosGraphHolder { graph }.publicImportantMessagesService().messages() }
 
     assertThat(
       delivered.value.orEmpty().map { listOf(it.id, it.message, it.severity, it.link?.url, it.link?.buttonText) },
@@ -53,7 +53,7 @@ class PublicImportantMessagesServiceTest {
     val sentPublic = graph.baseHttpClient.answerWith(MESSAGES_JSON)
     val sentAuthenticated = graph.httpClient.answerWith(MESSAGES_JSON)
 
-    iosGraphHolder { graph }.publicImportantMessagesService().messagesNative().await()
+    deliver { iosGraphHolder { graph }.publicImportantMessagesService().messages() }
 
     assertThat(sentPublic.single()[HttpHeaders.Authorization]).isNull()
     assertThat(sentAuthenticated).isEmpty()
@@ -64,10 +64,10 @@ class PublicImportantMessagesServiceTest {
     val graph = testGraph()
     graph.baseHttpClient.answerWith(null)
 
-    val delivered = iosGraphHolder { graph }.publicImportantMessagesService().messagesNative().await()
+    val delivered = deliver { iosGraphHolder { graph }.publicImportantMessagesService().messages() }
 
     assertThat(delivered.value).isNull()
-    val failure = delivered.error?.userInfo?.get("KotlinException") as? ReadFailure
+    val failure = delivered.error as? ReadFailure
     assertThat(failure?.kind).isEqualTo(ReadFailureKind.OTHER)
   }
 }

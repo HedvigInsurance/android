@@ -18,7 +18,6 @@ import com.hedvig.android.language.IosLanguageSource
 import com.hedvig.android.logger.LogPriority
 import com.hedvig.android.logger.logcat
 import com.hedvig.android.network.clients.AccessTokenFetcher
-import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
 import dev.zacsweers.metro.ContributesTo
 import kotlin.concurrent.AtomicInt
 import kotlin.coroutines.cancellation.CancellationException
@@ -40,7 +39,6 @@ class SwiftExportProbe {
   /** How many [slowRead] coroutines saw a cancellation. */
   val cancelledReads: Int get() = cancelled.value
 
-  @NativeCoroutines
   suspend fun failingRead(kind: ReadFailureKind, memberFacing: Boolean): String = iosReadOrThrow {
     when {
       memberFacing -> raise(MemberFacingErrorMessage("Text for the member"))
@@ -49,7 +47,6 @@ class SwiftExportProbe {
     }
   }
 
-  @NativeCoroutines
   suspend fun slowRead(): String = iosReadOrThrow {
     try {
       delay(30.seconds)
@@ -60,7 +57,6 @@ class SwiftExportProbe {
     }
   }
 
-  @NativeCoroutines
   fun countTo(n: Int): Flow<Int> = flow {
     for (i in 1..n) {
       emit(i)
@@ -98,7 +94,6 @@ class SwiftExportProbe {
   }
 
   /** Calls the inputs the iOS app passed into the graph, the way the network clients do. */
-  @NativeCoroutines
   suspend fun callInputs(holder: IosGraphHolder): String {
     val inputs = holder.component<SwiftExportProbeComponent>()
     val token = inputs.accessTokenFetcher.fetch()

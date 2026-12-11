@@ -1,7 +1,6 @@
 plugins {
   id("hedvig.multiplatform.library.ios")
   id("hedvig.gradle.plugin")
-  id("com.rickclephas.kmp.nativecoroutines")
 }
 
 hedvig {
@@ -32,9 +31,4 @@ kotlin {
       implementation(libs.ktor.client.darwin)
     }
   }
-}
-
-// SPIKE: KMP-NativeCoroutines Swift export compatibility mode.
-nativeCoroutines {
-  swiftExport = true
 }

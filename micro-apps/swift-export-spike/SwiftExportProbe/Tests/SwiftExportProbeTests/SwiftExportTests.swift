@@ -3,7 +3,6 @@ import DataImportantMessages
 import Foundation
 import HedvigShared
 import IosDataBridge
-import KMPNativeCoroutinesAsync
 import KotlinRuntime
 import LoggingPublic
 import SwiftExportProbe
@@ -99,26 +98,6 @@ final class SwiftExportTests: XCTestCase {
         }
         print("FLOWREPORT values=\(values)")
         XCTAssertEqual(values, [1, 2, 3, 4, 5])
-    }
-
-    func testCompatibilityAsyncFunctionStillCompiles() async throws {
-        let probe = SwiftExportProbe()
-        do {
-            _ = try await asyncFunction(for: probe.failingRead(kind: .OTHER, memberFacing: false))
-            XCTFail("no error")
-        } catch let failure as ReadFailure {
-            print("COMPATREPORT asyncFunction(for:) threw ReadFailure kind=\(failure.kind)")
-        }
-    }
-
-    func testCompatibilityAsyncSequenceStillCompilesAndRuns() async throws {
-        let probe = SwiftExportProbe()
-        var values: [Int32] = []
-        for try await value in asyncSequence(for: probe.countTo(n: 3)) {
-            values.append(value)
-        }
-        print("COMPATREPORT asyncSequence(for:) values=\(values)")
-        XCTAssertEqual(values, [1, 2, 3])
     }
 
     func testThrowsAnnotated() {
