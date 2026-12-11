@@ -214,13 +214,13 @@ public class NetworkAuthRepository internal constructor(
       when (e) {
         is CancellationException -> throw e
 
-        is IOException -> AuthTokenResult.Error.IOError("IO Error with message: ${e.message ?: "unknown message"}")
+        is IOException -> AuthTokenResult.TokenError.IOError("IO Error with message: ${e.message ?: "unknown message"}")
 
-        is NoTransformationFoundException -> AuthTokenResult.Error.BackendErrorResponse(
+        is NoTransformationFoundException -> AuthTokenResult.TokenError.BackendErrorResponse(
           e.message ?: "unknown error",
         )
 
-        else -> AuthTokenResult.Error.UnknownError("Error: ${e.message}")
+        else -> AuthTokenResult.TokenError.UnknownError("Error: ${e.message}")
       }
     }
   }

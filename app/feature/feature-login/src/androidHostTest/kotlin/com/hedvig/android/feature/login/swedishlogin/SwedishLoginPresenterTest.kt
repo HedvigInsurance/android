@@ -166,7 +166,7 @@ class SwedishLoginPresenterTest {
       authRepository.loginStatusResponse.add(LoginStatusResult.Completed(AuthorizationCodeGrant("grant")))
       expectNoEvents()
       // Exchange fails
-      authRepository.exchangeResponse.add(AuthTokenResult.Error.UnknownError("failed"))
+      authRepository.exchangeResponse.add(AuthTokenResult.TokenError.UnknownError("failed"))
       assertThat(awaitItem().bankIdUiState).isEqualTo(BankIdUiState.BankIdError("failed"))
       authTokenService.authEventTurbine.expectNoEvents()
     }

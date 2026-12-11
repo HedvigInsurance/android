@@ -123,7 +123,7 @@ internal class ImpersonationReceiverViewModel(
   init {
     viewModelScope.launch {
       when (val result = authRepository.exchange(AuthorizationCodeGrant(exchangeToken))) {
-        is AuthTokenResult.Error -> {
+        is AuthTokenResult.TokenError -> {
           _state.update { Error(result.toString()) }
         }
 

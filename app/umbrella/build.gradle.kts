@@ -1,6 +1,7 @@
 import com.hedvig.android.registerUmbrellaClasspathGuard
 import org.gradle.api.internal.catalog.DelegatingProjectDependency
 import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
+import org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl
 
 plugins {
   id("hedvig.multiplatform.library.ios")
@@ -45,6 +46,27 @@ kotlin {
     }
   }
 
+  // SPIKE: Swift export of the same modules, next to the Objective-C framework above.
+  export {
+    @OptIn(ExperimentalSwiftExportDsl::class)
+    swift {
+      moduleName = frameworkName
+      rootPackage = "com.hedvig.android.umbrella"
+      swiftPackageIntegration {
+        outputDirectory.set(layout.buildDirectory.dir("SwiftPackage"))
+        // Without a root package every Kotlin type is reached as `com.hedvig.android.<package>.<Type>`.
+        configure(projects.authlib) { rootPackage = "com.hedvig.android.authlib" }
+        configure(projects.dataImportantMessages) { rootPackage = "com.hedvig.android.data.importantmessages.ios" }
+        configure(projects.iosDataBridge) { rootPackage = "com.hedvig.android.iosdata.bridge" }
+        configure(projects.loggingPublic) { rootPackage = "com.hedvig.android.logger" }
+        configure(projects.networkClients) { rootPackage = "com.hedvig.android.network.clients" }
+        configure(projects.coreDatastorePublic) { rootPackage = "com.hedvig.android.core.datastore" }
+        configure(projects.languageCore) { rootPackage = "com.hedvig.android.language" }
+        configure(projects.coreBuildConstants) { rootPackage = "com.hedvig.android.core.buildconstants" }
+      }
+    }
+  }
+
   sourceSets {
     commonMain.dependencies {
       for (projectToExport in projectsToExport) {
@@ -71,3 +93,8 @@ kotlin {
 }
 
 registerUmbrellaClasspathGuard()
+
+// SPIKE: KMP-NativeCoroutines Swift export compatibility mode.
+nativeCoroutines {
+  swiftExport = true
+}

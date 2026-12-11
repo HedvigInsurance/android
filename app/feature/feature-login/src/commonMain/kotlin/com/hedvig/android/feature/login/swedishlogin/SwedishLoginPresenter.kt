@@ -81,18 +81,18 @@ internal class SwedishLoginPresenter(
         authRepository.observeLoginStatus(bankIdProperties.statusUrl).collect { latestLoginStatusResult ->
           if (latestLoginStatusResult is LoginStatusResult.Completed) {
             when (val authTokenResult = authRepository.exchange(latestLoginStatusResult.authorizationCode)) {
-              is AuthTokenResult.Error -> {
+              is AuthTokenResult.TokenError -> {
                 logcat(LogPriority.ERROR) { "Login failed, with error: $authTokenResult" }
                 loginStatusResult = when (authTokenResult) {
-                  is AuthTokenResult.Error.BackendErrorResponse -> {
+                  is AuthTokenResult.TokenError.BackendErrorResponse -> {
                     LoginStatusResult.Exception("Error: ${authTokenResult.message}")
                   }
 
-                  is AuthTokenResult.Error.IOError -> {
+                  is AuthTokenResult.TokenError.IOError -> {
                     LoginStatusResult.Exception("IO Error ${authTokenResult.message}")
                   }
 
-                  is AuthTokenResult.Error.UnknownError -> {
+                  is AuthTokenResult.TokenError.UnknownError -> {
                     LoginStatusResult.Exception(authTokenResult.message)
                   }
                 }

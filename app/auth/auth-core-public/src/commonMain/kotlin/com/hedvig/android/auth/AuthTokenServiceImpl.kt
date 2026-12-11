@@ -60,13 +60,13 @@ internal class AuthTokenServiceImpl(
   override suspend fun refreshAndGetAccessToken(): AccessToken? {
     val refreshToken = getRefreshToken() ?: return null
     return when (val result = authRepository.exchange(RefreshTokenGrant(refreshToken.token))) {
-      is AuthTokenResult.Error.BackendErrorResponse -> {
+      is AuthTokenResult.TokenError.BackendErrorResponse -> {
         logcat { "Refreshing token was rejected by the backend. Invalidating present tokens" }
         logoutAndInvalidateTokens()
         null
       }
 
-      is AuthTokenResult.Error.IOError -> {
+      is AuthTokenResult.TokenError.IOError -> {
         // The backend was never reached, so this says nothing about whether the tokens are still
         // valid. Keeping them lets a later request retry the refresh; discarding them would force a
         // full BankID re-login over the same network that just failed one small request.
@@ -74,7 +74,7 @@ internal class AuthTokenServiceImpl(
         null
       }
 
-      is AuthTokenResult.Error.UnknownError -> {
+      is AuthTokenResult.TokenError.UnknownError -> {
         logcat(LogPriority.WARN) { "Refreshing token failed with an unknown error. Keeping present tokens" }
         null
       }

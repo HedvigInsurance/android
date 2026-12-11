@@ -103,12 +103,12 @@ internal class OtpInputViewModel(
 
   private suspend fun submitAuthCode(otpResult: SubmitOtpResult.Success) {
     when (val authCodeResult = authRepository.exchange(otpResult.loginAuthorizationCode)) {
-      is AuthTokenResult.Error -> {
+      is AuthTokenResult.TokenError -> {
         setErrorState(
           when (authCodeResult) {
-            is AuthTokenResult.Error.BackendErrorResponse -> "Error:${authCodeResult.message}"
-            is AuthTokenResult.Error.IOError -> "IO Error:${authCodeResult.message}"
-            is AuthTokenResult.Error.UnknownError -> authCodeResult.message
+            is AuthTokenResult.TokenError.BackendErrorResponse -> "Error:${authCodeResult.message}"
+            is AuthTokenResult.TokenError.IOError -> "IO Error:${authCodeResult.message}"
+            is AuthTokenResult.TokenError.UnknownError -> authCodeResult.message
           },
         )
       }

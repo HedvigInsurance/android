@@ -93,7 +93,7 @@ internal class AuthTokenServiceImplTest {
     )
     val authRepository = FakeAuthRepository()
     val service = authTokenService(storage, clock, authRepository)
-    authRepository.exchangeResponse.add(AuthTokenResult.Error.IOError("no network"))
+    authRepository.exchangeResponse.add(AuthTokenResult.TokenError.IOError("no network"))
 
     service.refreshAndGetAccessToken()
 
@@ -110,7 +110,7 @@ internal class AuthTokenServiceImplTest {
     )
     val authRepository = FakeAuthRepository()
     val service = authTokenService(storage, clock, authRepository)
-    authRepository.exchangeResponse.add(AuthTokenResult.Error.BackendErrorResponse("invalid_grant"))
+    authRepository.exchangeResponse.add(AuthTokenResult.TokenError.BackendErrorResponse("invalid_grant"))
 
     service.refreshAndGetAccessToken()
 

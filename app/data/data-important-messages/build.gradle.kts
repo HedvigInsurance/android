@@ -32,3 +32,8 @@ kotlin {
     }
   }
 }
+
+// SPIKE: KMP-NativeCoroutines Swift export compatibility mode.
+nativeCoroutines {
+  swiftExport = true
+}

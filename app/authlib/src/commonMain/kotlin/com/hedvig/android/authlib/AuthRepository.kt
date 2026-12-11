@@ -78,14 +78,16 @@ public sealed interface AuthAttemptResult {
 }
 
 public sealed interface AuthTokenResult {
-  public sealed interface Error : AuthTokenResult {
+  // SPIKE: was `Error`. Two nested sealed interfaces named `Error` (here and in AuthAttemptResult) both generate a
+  // Swift `Error_SealedType`, which Swift export replaces with an unresolvable `removedDueToConflicts` type.
+  public sealed interface TokenError : AuthTokenResult {
     public val message: String
 
-    public data class BackendErrorResponse(override val message: String) : Error
+    public data class BackendErrorResponse(override val message: String) : TokenError
 
-    public data class IOError(override val message: String) : Error
+    public data class IOError(override val message: String) : TokenError
 
-    public data class UnknownError(override val message: String) : Error
+    public data class UnknownError(override val message: String) : TokenError
   }
 
   public data class Success(
