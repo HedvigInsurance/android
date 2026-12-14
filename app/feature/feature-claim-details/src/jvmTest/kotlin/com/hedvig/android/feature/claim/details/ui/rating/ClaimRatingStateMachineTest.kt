@@ -84,8 +84,40 @@ class ClaimRatingStateMachineTest {
   }
 
   @Test
-  fun `closing the sheet while sending closes without a dismissal`() {
-    assertThat(reduceRating(Open(Comment(4, Sending)), SheetDismissed)).isEqualTo(RatingTransition(Closed, null))
+  fun `closing the sheet while sending hides it and keeps the send going without a dismissal`() {
+    assertThat(reduceRating(Open(Comment(4, Sending)), SheetDismissed))
+      .isEqualTo(RatingTransition(Open(Comment(4, Sending), isSheetHidden = true), null))
+  }
+
+  @Test
+  fun `a successful send behind a hidden sheet closes without showing thank you`() {
+    assertThat(reduceRating(Open(Comment(4, Sending), isSheetHidden = true), SendSucceeded))
+      .isEqualTo(RatingTransition(Closed, null))
+  }
+
+  @Test
+  fun `a failed send behind a hidden sheet brings the comment step back showing the failure`() {
+    assertThat(reduceRating(Open(Comment(4, Sending), isSheetHidden = true), SendFailed))
+      .isEqualTo(RatingTransition(Open(Comment(4, Failed)), null))
+  }
+
+  @Test
+  fun `opening the rating while a send is hidden shows the send again`() {
+    assertThat(reduceRating(Open(Comment(4, Sending), isSheetHidden = true), OpenRequested))
+      .isEqualTo(RatingTransition(Open(Comment(4, Sending)), null))
+  }
+
+  @Test
+  fun `member input while a send is hidden is ignored`() {
+    listOf(StarSelected(2), Send("x"), Skip, Finish, SheetDismissed).forEach { event ->
+      val hidden = Open(Comment(4, Sending), isSheetHidden = true)
+      assertThat(reduceRating(hidden, event)).isEqualTo(RatingTransition(hidden, null))
+    }
+  }
+
+  @Test
+  fun `an interrupted send behind a hidden sheet is reset and shown so it can be sent again`() {
+    assertThat(Open(Comment(4, Sending), isSheetHidden = true).withInterruptedSendReset()).isEqualTo(Open(Comment(4)))
   }
 
   @Test

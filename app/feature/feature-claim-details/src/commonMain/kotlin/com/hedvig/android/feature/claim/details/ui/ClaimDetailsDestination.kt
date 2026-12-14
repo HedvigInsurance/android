@@ -197,8 +197,10 @@ private fun ClaimDetailScreen(
   sharePdf: (DownloadedFile) -> Unit,
   onDismissDownloadError: () -> Unit,
 ) {
+  val openRating = uiState.safeCast<ClaimDetailUiState.Content>()?.rating as? RatingState.Open
   ClaimRatingSheet(
-    step = (uiState.safeCast<ClaimDetailUiState.Content>()?.rating as? RatingState.Open)?.step,
+    step = openRating?.step,
+    isSheetHidden = openRating?.isSheetHidden == true,
     onEvent = onRatingEvent,
     openUrl = openUrl,
   )

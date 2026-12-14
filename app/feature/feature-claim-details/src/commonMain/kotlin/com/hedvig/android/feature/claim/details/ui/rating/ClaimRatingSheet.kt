@@ -97,7 +97,12 @@ internal const val TRUSTPILOT_REVIEW_URL = "https://www.trustpilot.com/evaluate/
 private const val MAX_COMMENT_LENGTH = 2000
 
 @Composable
-internal fun ClaimRatingSheet(step: RatingStep?, onEvent: (RatingEvent) -> Unit, openUrl: (String) -> Unit) {
+internal fun ClaimRatingSheet(
+  step: RatingStep?,
+  isSheetHidden: Boolean,
+  onEvent: (RatingEvent) -> Unit,
+  openUrl: (String) -> Unit,
+) {
   val sheetState = rememberHedvigBottomSheetState<RatingStep>()
   val currentOnEvent by rememberUpdatedState(onEvent)
   var isSheetReady by remember { mutableStateOf(false) }
@@ -106,14 +111,21 @@ internal fun ClaimRatingSheet(step: RatingStep?, onEvent: (RatingEvent) -> Unit,
     snapshotFlow { sheetState.isVisible }.first { !it }
     isSheetReady = true
   }
-  LaunchedEffect(step, isSheetReady) {
+  LaunchedEffect(step, isSheetHidden, isSheetReady) {
     if (!isSheetReady) return@LaunchedEffect
-    if (step != null) {
-      sheetState.show(step)
-    } else {
-      comment = ""
-      if (sheetState.isVisible) {
-        sheetState.dismiss()
+    when {
+      step == null -> {
+        comment = ""
+        if (sheetState.isVisible) {
+          sheetState.dismiss()
+        }
+      }
+
+      // The member closed the sheet themselves. The comment is kept in case the send fails and the step comes back.
+      isSheetHidden -> {}
+
+      else -> {
+        sheetState.show(step)
       }
     }
   }

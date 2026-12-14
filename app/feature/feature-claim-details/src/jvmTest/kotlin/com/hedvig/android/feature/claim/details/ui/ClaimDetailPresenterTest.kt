@@ -185,13 +185,42 @@ class ClaimDetailPresenterTest {
         sendRatingEvent(RatingEvent.StarSelected(5))
         sendRatingEvent(RatingEvent.Send(""))
 
-        assertThat(sendRatingEvent(RatingEvent.SheetDismissed).rating).isEqualTo(RatingState.Closed)
+        assertThat(sendRatingEvent(RatingEvent.SheetDismissed).rating)
+          .isEqualTo(RatingState.Open(RatingStep.Comment(5, SendStatus.Sending), isSheetHidden = true))
         recorder.submitResults.send(Unit.right())
 
         val afterSuccess = awaitContentItem()
         assertThat(afterSuccess.rating).isEqualTo(RatingState.Closed)
         assertThat(afterSuccess.ratingButton).isEqualTo(RatingButtonState.Submitted)
         assertThat(recorder.recorded).containsExactly("claim-1" to ClaimRatingAnswer.Rated(5, null))
+        cancelAndIgnoreRemainingEvents()
+      }
+    }
+
+  @Test
+  fun `closing the sheet while sending and a later failure brings the comment step back and can be sent again`() =
+    runTest {
+      presenter.test(ClaimDetailUiState.Loading) {
+        awaitContent(content())
+        sendRatingEvent(RatingEvent.OpenRequested)
+        sendRatingEvent(RatingEvent.StarSelected(2))
+        sendRatingEvent(RatingEvent.Send("Slow"))
+        sendRatingEvent(RatingEvent.SheetDismissed)
+
+        recorder.submitResults.send(ErrorMessage().left())
+        val afterFailure = awaitContentItem()
+
+        assertThat(afterFailure.rating).isEqualTo(RatingState.Open(RatingStep.Comment(2, SendStatus.Failed)))
+        assertThat(afterFailure.ratingButton).isEqualTo(RatingButtonState.Enabled)
+
+        sendRatingEvent(RatingEvent.Send("Slow"))
+        recorder.submitResults.send(Unit.right())
+
+        assertThat(awaitContentItem().rating).isEqualTo(RatingState.Open(RatingStep.ThankYou(2)))
+        assertThat(recorder.recorded).containsExactly(
+          "claim-1" to ClaimRatingAnswer.Rated(2, "Slow"),
+          "claim-1" to ClaimRatingAnswer.Rated(2, "Slow"),
+        )
         cancelAndIgnoreRemainingEvents()
       }
     }

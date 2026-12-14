@@ -5,7 +5,11 @@ import com.hedvig.android.feature.claim.details.data.ClaimRatingAnswer
 internal sealed interface RatingState {
   data object Closed : RatingState
 
-  data class Open(val step: RatingStep) : RatingState
+  /**
+   * [isSheetHidden] is true when the member closed the sheet while the rating was being sent. The send goes on, and
+   * the sheet stays away unless the send fails or the member opens the rating again.
+   */
+  data class Open(val step: RatingStep, val isSheetHidden: Boolean = false) : RatingState
 }
 
 internal sealed interface RatingStep {
@@ -54,7 +58,22 @@ internal fun reduceRating(state: RatingState, event: RatingEvent): RatingTransit
       unchanged
     }
 
-    is RatingState.Open -> reduceOpen(state.step, event) ?: unchanged
+    is RatingState.Open -> if (state.isSheetHidden) {
+      reduceHiddenSend(state, event) ?: unchanged
+    } else {
+      reduceOpen(state.step, event) ?: unchanged
+    }
+  }
+}
+
+/** A failed send brings the comment step back with the failure, so the rating is not lost without the member knowing. */
+private fun reduceHiddenSend(state: RatingState.Open, event: RatingEvent): RatingTransition? {
+  val step = state.step as? RatingStep.Comment ?: return null
+  return when (event) {
+    RatingEvent.SendSucceeded -> RatingTransition(RatingState.Closed, null)
+    RatingEvent.SendFailed -> RatingTransition(RatingState.Open(step.copy(sendStatus = SendStatus.Failed)), null)
+    RatingEvent.OpenRequested -> RatingTransition(state.copy(isSheetHidden = false), null)
+    else -> null
   }
 }
 
@@ -74,7 +93,7 @@ private fun reduceOpen(step: RatingStep, event: RatingEvent): RatingTransition? 
       when (event) {
         RatingEvent.SendSucceeded -> show(RatingStep.ThankYou(step.rating))
         RatingEvent.SendFailed -> show(step.copy(sendStatus = SendStatus.Failed))
-        RatingEvent.SheetDismissed -> close()
+        RatingEvent.SheetDismissed -> RatingTransition(RatingState.Open(step, isSheetHidden = true), null)
         else -> null
       }
     } else {
