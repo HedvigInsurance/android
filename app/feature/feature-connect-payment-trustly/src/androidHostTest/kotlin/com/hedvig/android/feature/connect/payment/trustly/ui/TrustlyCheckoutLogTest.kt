@@ -172,9 +172,9 @@ class TrustlyCheckoutLogTest {
 
     assertThat(lines).containsExactly(
       "TrustlyCheckout: step orderId=42 n=1 heading=\"Välj bank\" subheading=none dialog=none route=/checkout " +
-        "title=\"Trustly\" inputs=1 buttons=3 frames=0 secondsOpen=0",
+        "title=\"Trustly\" inputs=1 buttons=3 frames=0 secondsOpen=0 buttonLabels=none",
       "TrustlyCheckout: step orderId=42 n=2 heading=\"Identifiera dig med BankID\" subheading=none dialog=none " +
-        "route=/checkout title=\"Trustly\" inputs=0 buttons=1 frames=0 secondsOpen=12",
+        "route=/checkout title=\"Trustly\" inputs=0 buttons=1 frames=0 secondsOpen=12 buttonLabels=none",
       "TrustlyCheckout: background orderId=42 redirects=0 step=2 heading=\"Identifiera dig med BankID\" " +
         "subheading=none dialog=none",
     )
@@ -396,6 +396,90 @@ class TrustlyCheckoutLogTest {
     assertThat(lines.last()).isEqualTo(
       "TrustlyCheckout: activity_result orderId=42 resultCode=0 hasData=false redirects=1 sinceRedirectMs=12000",
     )
+  }
+
+  @Test
+  fun `button labels are logged before the first BankID redirect`() {
+    val log = TrustlyCheckoutLog(orderId = "42")
+
+    log.step(
+      trustlyPageStep(
+        "Välj bank",
+        "/checkout",
+        "Trustly",
+        inputs = 1,
+        buttons = 3,
+        frames = 0,
+        buttonLabels = listOf("Öppna BankID", "Avbryt", ""),
+      ),
+    )
+    log.step(trustlyPageStep("Välj bank", "/checkout", "Trustly", 1, 0, 0, buttonLabels = emptyList()))
+
+    assertThat(lines).containsExactly(
+      "TrustlyCheckout: step orderId=42 n=1 heading=\"Välj bank\" subheading=none dialog=none route=/checkout " +
+        "title=\"Trustly\" inputs=1 buttons=3 frames=0 secondsOpen=0 buttonLabels=\"Öppna BankID|Avbryt|-\"",
+      "TrustlyCheckout: step orderId=42 n=2 heading=\"Välj bank\" subheading=none dialog=none route=/checkout " +
+        "title=\"Trustly\" inputs=1 buttons=0 frames=0 secondsOpen=0 buttonLabels=none",
+    )
+  }
+
+  @Test
+  fun `button labels are withheld after the first BankID redirect, and no longer make a new step`() {
+    val log = TrustlyCheckoutLog(orderId = "42")
+    log.step(trustlyPageStep("Anslut till Swedbank", "/c", null, 0, 1, 0, buttonLabels = listOf("Fortsätt")))
+    log.redirect("bankid:///?autostarttoken=x")
+    lines.clear()
+
+    log.step(trustlyPageStep("Anslut till Swedbank", "/c", null, 0, 1, 0, buttonLabels = listOf("Avbryt")))
+    log.step(trustlyPageStep("Nästan klar", "/c", null, 0, 2, 0, buttonLabels = listOf("Godkänn", "Avbryt")))
+    log.step(trustlyPageStep("Nästan klar", "/c", null, 0, 2, 0, buttonLabels = listOf("Lönekonto", "Sparkonto")))
+    log.background()
+
+    assertThat(lines).containsExactly(
+      "TrustlyCheckout: step orderId=42 n=2 heading=\"Nästan klar\" subheading=none dialog=none route=/c " +
+        "title=none inputs=0 buttons=2 frames=0 secondsOpen=0 buttonLabels=withheld",
+      "TrustlyCheckout: background orderId=42 redirects=1 step=2 heading=\"Nästan klar\" subheading=none dialog=none",
+    )
+    lines.forEach {
+      assertThat(it).doesNotContain("Godkänn")
+      assertThat(it).doesNotContain("Lönekonto")
+    }
+  }
+
+  @Test
+  fun `withheld button labels never reach the stored process state`() {
+    val states = mutableListOf<TrustlyProcessState?>()
+    TrustlyCheckoutDiagnostics.processStateSink = { states += it }
+    try {
+      val log = TrustlyCheckoutLog(orderId = "labels-state")
+      TrustlyCheckoutDiagnostics.attach(log)
+      log.redirect("bankid:///?autostarttoken=x")
+      log.step(trustlyPageStep("Nästan klar", "/c", null, 0, 1, 0, buttonLabels = listOf("Lönekonto")))
+      log.ended(TrustlyLeaveReason.Abort)
+    } finally {
+      TrustlyCheckoutDiagnostics.processStateSink = null
+    }
+
+    assertThat(states.filterNotNull().map { it.step }).containsExactly(0, 1)
+    lines.forEach { assertThat(it).doesNotContain("Lönekonto") }
+  }
+
+  @Test
+  fun `a change of button labels is a new step until they are withheld`() {
+    val labelled = { labels: List<String>? ->
+      trustlyPageStep("Välj bank", "/c", "Trustly", 1, 2, 0, buttonLabels = labels)!!
+    }
+    assertThat(labelled(listOf("Öppna BankID")).sameStepAs(labelled(listOf("Öppna BankID")))).isEqualTo(true)
+    assertThat(labelled(listOf("Öppna BankID")).sameStepAs(labelled(listOf("Avbryt")))).isEqualTo(false)
+    assertThat(labelled(listOf("Konto 1")).sameStepAs(labelled(listOf("Konto 2")))).isEqualTo(true)
+    assertThat(labelled(null).sameStepAs(labelled(emptyList()))).isEqualTo(true)
+
+    val withheldA = labelled(listOf("Öppna BankID")).withButtonLabelsWithheld()
+    val withheldB = labelled(listOf("Avbryt")).withButtonLabelsWithheld()
+    assertThat(withheldA.buttonLabels).isNull()
+    assertThat(withheldA.sameStepAs(withheldB)).isEqualTo(true)
+    assertThat(labelled(listOf("Avbryt")).sameStepAs(withheldA)).isEqualTo(true)
+    assertThat(withheldA.sameStepAs(labelled(listOf("Avbryt")))).isEqualTo(true)
   }
 
   private object Checkout

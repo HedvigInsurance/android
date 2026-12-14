@@ -269,9 +269,13 @@ class TrustlyCheckoutLog internal constructor(
   /**
    * What the page shows right now, read from it every second or two. Logs only when it changed, so each line is one
    * step of the checkout.
+   *
+   * The button labels are kept only before the first redirect to BankID: until the member has logged in, the page
+   * knows nothing about them. After it, they are dropped here, before the step is compared, stored or logged.
    */
-  internal fun step(current: TrustlyPageStep?) {
-    if (current == null) return
+  internal fun step(probed: TrustlyPageStep?) {
+    if (probed == null) return
+    val current = if (redirects.load() > 0) probed.withButtonLabelsWithheld() else probed
     val previous = page
     page = current
     if (previous != null && previous.sameStepAs(current)) return
@@ -287,6 +291,11 @@ class TrustlyCheckoutLog internal constructor(
       "buttons" to current.buttons,
       "frames" to current.frames,
       "secondsOpen" to openedAt.elapsedNow().inWholeSeconds,
+      "buttonLabels" to when {
+        current.buttonLabelsWithheld -> "withheld"
+        current.buttonLabels.isNullOrEmpty() -> null
+        else -> current.buttonLabels.joinToString("|").quoted()
+      },
     )
     publishProcessState()
   }
