@@ -68,7 +68,8 @@ class ClaimRatingReminderNotificationSender(
     sendHedvigNotification(
       context = context,
       permissionManager = permissionManager,
-      notificationId = CLAIM_RATING_REMINDER_NOTIFICATION_ID,
+      // One notification per claim, so a reminder for a second claim does not replace the first.
+      notificationId = claimId?.hashCode() ?: CLAIM_RATING_REMINDER_NOTIFICATION_ID,
       notification = notification,
       notificationChannel = notificationChannel,
       notificationSenderName = "ClaimRatingReminderNotificationSender",
