@@ -22,11 +22,11 @@ class AutoOpenRatingEffectTest {
 
   @Test
   fun `opening from the to-do opens the sheet once the claim has loaded`() = runTest {
-    val ratingButton = MutableStateFlow<RatingButtonState?>(null)
+    val ratingButton = MutableStateFlow<KnownRatingButton?>(null)
     compose(openRatingOnLoad = true, ratingButton = ratingButton, registry = emptyRegistry())
     assertThat(openCount).isEqualTo(0)
 
-    ratingButton.value = RatingButtonState.Enabled
+    ratingButton.value = KnownRatingButton(RatingButtonState.Enabled)
     runCurrent()
 
     assertThat(openCount).isEqualTo(1)
@@ -34,12 +34,12 @@ class AutoOpenRatingEffectTest {
 
   @Test
   fun `the sheet does not open a second time when the claim emits again`() = runTest {
-    val ratingButton = MutableStateFlow<RatingButtonState?>(RatingButtonState.Enabled)
+    val ratingButton = MutableStateFlow<KnownRatingButton?>(KnownRatingButton(RatingButtonState.Enabled))
     compose(openRatingOnLoad = true, ratingButton = ratingButton, registry = emptyRegistry())
 
     ratingButton.value = null
     runCurrent()
-    ratingButton.value = RatingButtonState.Enabled
+    ratingButton.value = KnownRatingButton(RatingButtonState.Enabled)
     runCurrent()
 
     assertThat(openCount).isEqualTo(1)
@@ -47,10 +47,21 @@ class AutoOpenRatingEffectTest {
 
   @Test
   fun `opening from the to-do leaves the sheet closed when the claim is already rated`() = runTest {
-    val ratingButton = MutableStateFlow<RatingButtonState?>(RatingButtonState.Submitted)
+    val ratingButton = MutableStateFlow<KnownRatingButton?>(KnownRatingButton(RatingButtonState.Submitted))
     compose(openRatingOnLoad = true, ratingButton = ratingButton, registry = emptyRegistry())
 
-    ratingButton.value = RatingButtonState.Enabled
+    ratingButton.value = KnownRatingButton(RatingButtonState.Enabled)
+    runCurrent()
+
+    assertThat(openCount).isEqualTo(0)
+  }
+
+  @Test
+  fun `a claim that cannot be rated when it loads does not open the sheet when it can be rated later`() = runTest {
+    val ratingButton = MutableStateFlow<KnownRatingButton?>(KnownRatingButton(null))
+    compose(openRatingOnLoad = true, ratingButton = ratingButton, registry = emptyRegistry())
+
+    ratingButton.value = KnownRatingButton(RatingButtonState.Enabled)
     runCurrent()
 
     assertThat(openCount).isEqualTo(0)
@@ -60,7 +71,7 @@ class AutoOpenRatingEffectTest {
   fun `opening the claim without the rating request never opens the sheet`() = runTest {
     compose(
       openRatingOnLoad = false,
-      ratingButton = MutableStateFlow(RatingButtonState.Enabled),
+      ratingButton = MutableStateFlow(KnownRatingButton(RatingButtonState.Enabled)),
       registry = emptyRegistry(),
     )
 
@@ -69,7 +80,7 @@ class AutoOpenRatingEffectTest {
 
   @Test
   fun `a screen restored from saved state does not open the sheet again`() = runTest {
-    val ratingButton = MutableStateFlow<RatingButtonState?>(RatingButtonState.Enabled)
+    val ratingButton = MutableStateFlow<KnownRatingButton?>(KnownRatingButton(RatingButtonState.Enabled))
     val firstRegistry = emptyRegistry()
     val firstComposition = compose(openRatingOnLoad = true, ratingButton = ratingButton, registry = firstRegistry)
     val savedState = firstRegistry.performSave()
@@ -88,15 +99,17 @@ class AutoOpenRatingEffectTest {
 
   private fun TestScope.compose(
     openRatingOnLoad: Boolean,
-    ratingButton: StateFlow<RatingButtonState?>,
+    ratingButton: StateFlow<KnownRatingButton?>,
     registry: SaveableStateRegistry,
   ): Job {
     val job = backgroundScope.launch {
       moleculeFlow(RecompositionMode.Immediate) {
         CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+          val known = ratingButton.collectAsState().value
           AutoOpenRatingEffect(
             openRatingOnLoad = openRatingOnLoad,
-            ratingButton = ratingButton.collectAsState().value,
+            isRatingButtonKnown = known != null,
+            ratingButton = known?.ratingButton,
             openRating = { openCount++ },
           )
         }
@@ -106,3 +119,6 @@ class AutoOpenRatingEffectTest {
     return job
   }
 }
+
+/** The rating button once it is known, where a null [ratingButton] is a claim that cannot be rated in the app. */
+private data class KnownRatingButton(val ratingButton: RatingButtonState?)

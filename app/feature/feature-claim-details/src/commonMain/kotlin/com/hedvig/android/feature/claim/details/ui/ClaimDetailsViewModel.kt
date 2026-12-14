@@ -91,9 +91,9 @@ internal class ClaimDetailPresenter(
     var ratingSubmittedLocally by remember {
       mutableStateOf((lastState as? ClaimDetailUiState.Content)?.ratingButton == RatingButtonState.Submitted)
     }
-    val isClaimRatingEnabled by remember {
+    val isClaimRatingEnabled: Boolean? by remember {
       featureManager.isFeatureEnabled(Feature.ENABLE_CLAIM_RATING)
-    }.collectAsState(initial = false)
+    }.collectAsState<Boolean, Boolean?>(initial = null)
     var loadIteration by remember { mutableIntStateOf(0) }
     val mediaToSend = remember { Channel<Uri>(Channel.UNLIMITED) }
 
@@ -223,7 +223,11 @@ internal class ClaimDetailPresenter(
       return ClaimDetailUiState.Error
     }
     return content?.let {
-      it.copy(rating = rating, ratingButton = it.ratingButton(isClaimRatingEnabled, ratingSubmittedLocally))
+      it.copy(
+        rating = rating,
+        ratingButton = it.ratingButton(isClaimRatingEnabled == true, ratingSubmittedLocally),
+        isRatingButtonKnown = isClaimRatingEnabled != null,
+      )
     } ?: ClaimDetailUiState.Loading
   }
 }
@@ -277,6 +281,8 @@ internal sealed interface ClaimDetailUiState {
     val rating: RatingState = RatingState.Closed,
     /** Null when the claim cannot be rated in the app. */
     val ratingButton: RatingButtonState? = null,
+    /** False while [ratingButton] is null only because it is not yet known whether claims can be rated in the app. */
+    val isRatingButtonKnown: Boolean = false,
   ) : ClaimDetailUiState {
     val claimIsInUndeterminedState: Boolean = claimStatus == CLOSED && claimOutcome == UNKNOWN
 

@@ -154,9 +154,11 @@ internal fun ClaimDetailsDestination(
   sharePdf: (DownloadedFile) -> Unit,
 ) {
   val viewState by viewModel.uiState.collectAsStateWithLifecycle()
+  val content = viewState.safeCast<ClaimDetailUiState.Content>()
   AutoOpenRatingEffect(
     openRatingOnLoad = openRatingOnLoad,
-    ratingButton = viewState.safeCast<ClaimDetailUiState.Content>()?.ratingButton,
+    isRatingButtonKnown = content?.isRatingButtonKnown == true,
+    ratingButton = content?.ratingButton,
     openRating = { viewModel.emit(ClaimDetailsEvent.Rating(RatingEvent.OpenRequested)) },
   )
   ClaimDetailScreen(

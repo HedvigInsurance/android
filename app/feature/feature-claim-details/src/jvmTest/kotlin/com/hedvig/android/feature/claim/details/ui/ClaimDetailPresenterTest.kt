@@ -96,7 +96,9 @@ class ClaimDetailPresenterTest {
   @Test
   fun `a closed claim has no rating button while claim rating is turned off`() = runTest {
     presenter(isClaimRatingEnabled = false).test(ClaimDetailUiState.Loading) {
-      assertThat(awaitContent(content()).ratingButton).isNull()
+      val loaded = awaitContent(content())
+      assertThat(loaded.ratingButton).isNull()
+      assertThat(loaded.isRatingButtonKnown).isEqualTo(true)
       cancelAndIgnoreRemainingEvents()
     }
   }
