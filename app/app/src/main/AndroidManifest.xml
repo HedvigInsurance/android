@@ -147,6 +147,9 @@
       <meta-data
         android:name="com.hedvig.android.app.startup.TimberInitializer"
         android:value="androidx.startup" />
+      <meta-data
+        android:name="com.hedvig.android.app.startup.TrustlyPreviousProcessExitInitializer"
+        android:value="androidx.startup" />
 
       <!-- Remove automatic WorkManager initialization; the Metro graph provides the WorkerFactory -->
       <meta-data

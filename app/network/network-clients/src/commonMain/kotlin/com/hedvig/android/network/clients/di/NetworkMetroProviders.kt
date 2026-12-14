@@ -1,6 +1,7 @@
 package com.hedvig.android.network.clients.di
 
 import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.interceptor.ApolloInterceptor
 import com.apollographql.cache.normalized.api.NormalizedCacheFactory
 import com.apollographql.cache.normalized.memory.MemoryCacheFactory
 import com.apollographql.ktor.ktorClient
@@ -12,9 +13,10 @@ import com.hedvig.android.language.LanguageService
 import com.hedvig.android.logger.logcat
 import com.hedvig.android.network.clients.AccessTokenFetcher
 import com.hedvig.android.network.clients.DeviceIdInterceptor
-import com.hedvig.android.network.clients.ExtraApolloClientConfiguration
 import com.hedvig.android.network.clients.ExtraKtorClientConfiguration
 import com.hedvig.android.network.clients.HedvigHttpLogger
+import com.hedvig.android.network.clients.NetworkLogPolicy
+import com.hedvig.android.network.clients.apollo.addHedvigInterceptors
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
@@ -47,7 +49,15 @@ interface NetworkMetroProviders {
     languageService: LanguageService,
     deviceIdFetcher: DeviceIdFetcher,
     extraKtorClientConfiguration: ExtraKtorClientConfiguration,
-  ): HttpClient = buildKtorClient(hedvigBuildConstants, languageService, deviceIdFetcher, extraKtorClientConfiguration)
+    networkLogPolicy: NetworkLogPolicy,
+  ): HttpClient = buildKtorClient(
+    httpClientEngineFactory(),
+    hedvigBuildConstants,
+    languageService,
+    deviceIdFetcher,
+    extraKtorClientConfiguration,
+    networkLogPolicy,
+  )
 
   @Provides
   @SingleIn(AppScope::class)
@@ -61,31 +71,34 @@ interface NetworkMetroProviders {
   @Provides
   @SingleIn(AppScope::class)
   fun provideNormalizedCacheFactory(): NormalizedCacheFactory = MemoryCacheFactory(maxSizeBytes = 10 * 1024 * 1024)
-
-  @Provides
-  @SingleIn(AppScope::class)
-  fun provideApolloClient(
-    extraApolloClientConfiguration: ExtraApolloClientConfiguration,
-    normalizedCacheFactory: NormalizedCacheFactory,
-    httpClient: HttpClient,
-    hedvigBuildConstants: HedvigBuildConstants,
-  ): ApolloClient = with(Cache) {
-    ApolloClient.Builder()
-      .cache(normalizedCacheFactory)
-      .ktorClient(httpClient)
-      .httpServerUrl(hedvigBuildConstants.urlGraphqlOctopus)
-      .run { extraApolloClientConfiguration.configure(this) }
-      .build()
-  }
 }
 
-private fun buildKtorClient(
+/**
+ * The app's Apollo client: the normalized cache when [normalizedCacheFactory] is given, [httpClient] with its headers,
+ * the Octopus URL, and the interceptor chain of [addHedvigInterceptors] with [platformInterceptors] ahead of logging.
+ */
+internal fun buildHedvigApolloClient(
+  normalizedCacheFactory: NormalizedCacheFactory?,
+  httpClient: HttpClient,
+  hedvigBuildConstants: HedvigBuildConstants,
+  platformInterceptors: List<ApolloInterceptor>,
+  networkLogPolicy: NetworkLogPolicy,
+): ApolloClient = ApolloClient.Builder()
+  .apply { if (normalizedCacheFactory != null) with(Cache) { cache(normalizedCacheFactory) } }
+  .ktorClient(httpClient)
+  .httpServerUrl(hedvigBuildConstants.urlGraphqlOctopus)
+  .addHedvigInterceptors(platformInterceptors, networkLogPolicy)
+  .build()
+
+internal fun buildKtorClient(
+  engineFactory: HttpClientEngineFactory<*>,
   hedvigBuildConstants: HedvigBuildConstants,
   languageService: LanguageService,
   deviceIdFetcher: DeviceIdFetcher,
   extraKtorClientConfiguration: ExtraKtorClientConfiguration,
+  networkLogPolicy: NetworkLogPolicy,
 ): HttpClient {
-  return HttpClient(httpClientEngineFactory()) {
+  return HttpClient(engineFactory) {
     installDatadogKtorPlugin(hedvigBuildConstants)
     install(HttpTimeout) {
       connectTimeoutMillis = CONNECT_TIMEOUT.inWholeMilliseconds
@@ -94,16 +107,18 @@ private fun buildKtorClient(
     defaultRequest {
       commonHeaders(hedvigBuildConstants, languageService)
     }
-    if (!hedvigBuildConstants.isProduction) {
+    if (networkLogPolicy.logsHttpBodies) {
       Logging {
         level = LogLevel.BODY
         logger = HedvigHttpLogger()
       }
     }
     install(HttpSend)
+    // Registered on the config so that clients derived through HttpClient.config {} keep it too
+    install("DeviceIdInterceptor") {
+      plugin(HttpSend).intercept(DeviceIdInterceptor(deviceIdFetcher))
+    }
     extraKtorClientConfiguration.configure(this)
-  }.apply {
-    plugin(HttpSend).intercept(DeviceIdInterceptor(deviceIdFetcher))
   }
 }
 
@@ -116,7 +131,7 @@ private fun DefaultRequest.DefaultRequestBuilder.commonHeaders(
     append("User-Agent", hedvigBuildConstants.userAgent)
     append("Accept-Language", languageTag)
     append("hedvig-language", languageTag)
-    append("apollographql-client-name", hedvigBuildConstants.appPackageId)
+    append("apollographql-client-name", platformClientName(hedvigBuildConstants.appPackageId))
     append("apollographql-client-version", hedvigBuildConstants.appVersionName)
     append("X-Build-Version", hedvigBuildConstants.appVersionCode)
     append("X-App-Version", hedvigBuildConstants.appVersionName)
@@ -127,6 +142,7 @@ private fun DefaultRequest.DefaultRequestBuilder.commonHeaders(
       "Hedvig-App-Version",
       "${hedvigBuildConstants.platformName.lowercase()};${hedvigBuildConstants.appVersionName}",
     )
+    append("Hedvig-TimeZone", deviceTimeZoneId())
   }
 }
 
@@ -135,7 +151,7 @@ private fun HttpClient.addAuthPlugin(accessTokenFetcher: AccessTokenFetcher) {
     val accessToken = accessTokenFetcher.fetch()
     execute(
       if (accessToken != null) {
-        request.apply { header("Authorization", "Bearer ${accessTokenFetcher.fetch()}") }
+        request.apply { header("Authorization", "Bearer $accessToken") }
       } else {
         request
       },

@@ -31,10 +31,9 @@ jobs:
           lokalise-id: ${{ secrets.LOKALISE_ID }}
           lokalise-token: ${{ secrets.LOKALISE_TOKEN }}
       - name: Unit tests
-        # `test` only runs tasks literally named `test` (Android `testDebugUnitTest`, JVM-library
-        # `test`). KMP modules expose their commonTest as `jvmTest`, which `test` never triggers, so
-        # add it explicitly. `jvmTest` (not `allTests`/`check`) keeps this off the iOS targets that
-        # can't run on the Linux runner.
+        # `test` runs every module's unit tests; in KMP modules it depends on `jvmTest` and the Android
+        # host tests. Naming `jvmTest` as well adds nothing but is harmless. `test`/`jvmTest` (not
+        # `allTests`/`check`) keeps this off the iOS targets that can't run on the Linux runner.
         run: ./gradlew test jvmTest
   lint:
     runs-on: ${{ github.event_name == 'push' && 'ubuntu-latest' || 'ubuntu-latest-8-vcpu' }}
@@ -86,6 +85,30 @@ jobs:
         uses: yutailang0119/action-ktlint@v6
         with:
           report-path: "**/build/reports/ktlint/*.xml"
+      - name: check commonMain imports
+        if: ${{ !cancelled() }}
+        run: ./gradlew checkCommonMainImports
+  ios_klibs:
+    runs-on: ${{ github.event_name == 'push' && 'ubuntu-latest' || 'ubuntu-latest-8-vcpu' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup CI
+        uses: ./.github/actions/common-setup
+        with:
+          gradle-cache-read-only: ${{ github.event_name == 'pull_request' }}
+          download-schema: 'false'
+          download-strings: 'false'
+          datadog-api-key: ${{ secrets.DATADOG_API_KEY }}
+          lokalise-id: ${{ secrets.LOKALISE_ID }}
+          lokalise-token: ${{ secrets.LOKALISE_TOKEN }}
+      - name: Compile the iOS source sets
+        # Kotlin/Native compiles klibs for iOS on Linux, so a commonMain or nativeMain change that does not compile for
+        # iOS fails here. Linking the framework and running the simulator tests need macOS: ios-shared.yml does that
+        # once a day and before every umbrella release.
+        run: ./gradlew compileKotlinIosArm64 compileKotlinIosSimulatorArm64 compileTestKotlinIosSimulatorArm64
+      - name: Check the umbrella classpath
+        run: ./gradlew :umbrella:checkUmbrellaClasspath
   build:
     runs-on: ${{ github.event_name == 'push' && 'ubuntu-latest' || 'ubuntu-latest-8-vcpu' }}
     steps:
@@ -101,6 +124,8 @@ jobs:
           lokalise-token: ${{ secrets.LOKALISE_TOKEN }}
       - name: Build
         run: "./gradlew :app:bundleDebug"
+      - name: Compile the desktop app
+        run: "./gradlew :app-desktop:compileKotlinJvm"
       # Uncomment these steps together to sign the debug AAB and attach it to each run as an
       # artifact. The version code step stays off otherwise: it rewrites app/app/build.gradle.kts,
       # which gives the app module new cache keys on every run.

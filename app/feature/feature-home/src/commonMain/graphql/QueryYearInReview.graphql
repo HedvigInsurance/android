@@ -1,0 +1,14 @@
+query YearInReview {
+  currentMember {
+    yearInReview {
+      title
+      description
+      fileUrl
+      loopMedia
+      action {
+        title
+        url
+      }
+    }
+  }
+}

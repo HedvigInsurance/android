@@ -1,0 +1,15 @@
+query ChangeMileageContracts {
+  currentMember {
+    activeContracts {
+      id
+      exposureDisplayName
+      supportsChangeMileage
+      currentAgreement {
+        productVariant {
+          displayName
+          typeOfContract
+        }
+      }
+    }
+  }
+}

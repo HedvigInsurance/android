@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 fun CrossSellSheet(
   isInScreenEligibleForCrossSells: Boolean,
   onCrossSellClick: (String) -> Boolean,
+  onRecommendedAddonClick: (deepLink: String) -> Unit,
   onAddonClick: (eligibleInsuranceIds: List<String>) -> Unit,
   imageLoader: ImageLoader,
 ) {
@@ -80,7 +81,7 @@ fun CrossSellSheet(
           viewModel.emit(CrossSellSheetEvent.CrossSellClicked(crossSell.id, crossSell.storeUrl))
         }
       },
-      onRecommendedAddonClick = { deepLink -> onCrossSellClick(deepLink) },
+      onRecommendedAddonClick = onRecommendedAddonClick,
       onAddonClick = onAddonClick,
       imageLoader = imageLoader,
     )

@@ -9,6 +9,7 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.the
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmCompilerOptions
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
@@ -64,7 +65,11 @@ private fun Project.configureKotlinAndroidMultiplatform() {
     }
     targets.withType(KotlinMultiplatformAndroidLibraryTarget::class.java) {
       androidResources.enable = true
-      compileSdk = libs.versions.compileSdkVersion.get().toInt()
+      compileSdk {
+        version = release(libs.versions.compileSdkVersion.get().toInt()) {
+          minorApiLevel = libs.versions.compileSdkMinorVersion.get().toInt()
+        }
+      }
       minSdk = libs.versions.minSdkVersion.get().toInt()
       enableCoreLibraryDesugaring = true
       compilations.configureEach {
@@ -77,6 +82,7 @@ private fun Project.configureKotlinAndroidMultiplatform() {
           compilerOptions {
             if (this is KotlinJvmCompilerOptions) {
               this.jvmTarget.set(JvmTarget.JVM_21)
+              this.jvmDefault.set(JvmDefaultMode.NO_COMPATIBILITY)
             }
             this.languageVersion.set(KotlinVersion.KOTLIN_2_3)
           }

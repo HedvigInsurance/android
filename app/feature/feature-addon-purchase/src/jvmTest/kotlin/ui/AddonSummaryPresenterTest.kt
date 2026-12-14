@@ -212,6 +212,45 @@ class AddonSummaryPresenterTest {
   }
 
   @Test
+  fun `an addon bought from the sheet shown after a finished flow is tracked as smart_x_sell`() = runTest {
+    val scheduler = testScheduler
+    val submitUseCase = FakeSubmitAddonPurchaseUseCase()
+    val insuranceUseCase = FakeAddonSummaryGetInsuranceUseCase()
+    val costBreakdownUseCase = FakeGetQuoteCostBreakdownUseCase()
+    val eventTrackingClient = FakeEventTrackingClient()
+    val presenter = AddonSummaryPresenter(
+      summaryParameters = testSummaryParametersNoCurrentAddon,
+      submitAddonPurchaseUseCase = submitUseCase,
+      addonPurchaseSource = AddonBannerSource.AFTER_FINISHING_SUCCESSFUL_FLOW,
+      getQuoteCostBreakdownUseCase = costBreakdownUseCase,
+      getInsuranceForTravelAddonUseCase = insuranceUseCase,
+      backstack = TestBackstack(mutableListOf(AddonPurchaseKey())),
+      eventTrackingClient = eventTrackingClient,
+    )
+    presenter.test(AddonSummaryState.Loading) {
+      skipItems(1)
+      insuranceUseCase.turbine.add(listOf(fakeInsuranceForAddon).right())
+      costBreakdownUseCase.turbine.add(fakeQuoteCostBreakdown.right())
+      skipItems(1)
+      sendEvent(AddonSummaryEvent.Submit)
+      submitUseCase.turbine.add(Unit.right())
+      scheduler.advanceUntilIdle()
+      assertThat(eventTrackingClient.trackedEvents).containsExactly(
+        "addon_purchased" to mapOf(
+          "user_flow" to "smart_x_sell",
+          "addon_type" to newQuote.addonVariant.product,
+          "contract_id" to "contractId",
+          "price" to 59.0,
+          "currency" to "SEK",
+          "quote_id" to "quoteId",
+          "purchase_type" to "new",
+        ),
+      )
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
   fun `the difference between current addon price and new addon price is shown correctly`() = runTest {
     val insuranceUseCase1 = FakeAddonSummaryGetInsuranceUseCase()
     val costBreakdownUseCase1 = FakeGetQuoteCostBreakdownUseCase()

@@ -1,0 +1,12 @@
+query ForeverCampaignMessages {
+  currentMember {
+    campaignMessages(placement: FOREVER) {
+      id
+      message
+      linkInfo {
+        url
+        buttonText
+      }
+    }
+  }
+}
