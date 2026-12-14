@@ -118,9 +118,12 @@ private fun reduceOpen(step: RatingStep, event: RatingEvent): RatingTransition? 
   }
 }
 
-/** A send still in flight when the presenter stopped was cancelled with it, so the member can send again. */
-internal fun RatingState.withInterruptedSendReset(): RatingState {
+/**
+ * A send still in flight when the presenter stopped was cancelled with it, and the rating may not have been recorded.
+ * It is shown as failed, so the member knows and can send again.
+ */
+internal fun RatingState.withInterruptedSendFailed(): RatingState {
   val step = (this as? RatingState.Open)?.step as? RatingStep.Comment ?: return this
   if (step.sendStatus != SendStatus.Sending) return this
-  return RatingState.Open(step.copy(sendStatus = SendStatus.NotSent))
+  return RatingState.Open(step.copy(sendStatus = SendStatus.Failed))
 }

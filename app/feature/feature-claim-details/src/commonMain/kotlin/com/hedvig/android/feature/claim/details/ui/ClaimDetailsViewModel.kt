@@ -28,7 +28,7 @@ import com.hedvig.android.feature.claim.details.ui.rating.RatingButtonState
 import com.hedvig.android.feature.claim.details.ui.rating.RatingEvent
 import com.hedvig.android.feature.claim.details.ui.rating.RatingState
 import com.hedvig.android.feature.claim.details.ui.rating.reduceRating
-import com.hedvig.android.feature.claim.details.ui.rating.withInterruptedSendReset
+import com.hedvig.android.feature.claim.details.ui.rating.withInterruptedSendFailed
 import com.hedvig.android.featureflags.FeatureManager
 import com.hedvig.android.featureflags.flags.Feature
 import com.hedvig.android.logger.LogPriority
@@ -85,7 +85,7 @@ internal class ClaimDetailPresenter(
     var content: ClaimDetailUiState.Content? by remember { mutableStateOf(lastState as? ClaimDetailUiState.Content) }
     var rating: RatingState by remember {
       mutableStateOf(
-        (lastState as? ClaimDetailUiState.Content)?.rating?.withInterruptedSendReset() ?: RatingState.Closed,
+        (lastState as? ClaimDetailUiState.Content)?.rating?.withInterruptedSendFailed() ?: RatingState.Closed,
       )
     }
     var ratingSubmittedLocally by remember {

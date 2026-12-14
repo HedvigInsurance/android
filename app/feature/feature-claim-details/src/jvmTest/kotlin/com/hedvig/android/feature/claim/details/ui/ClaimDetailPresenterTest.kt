@@ -226,10 +226,10 @@ class ClaimDetailPresenterTest {
     }
 
   @Test
-  fun `a send that was in flight when the presenter stopped can be sent again`() = runTest {
+  fun `a send that was in flight when the presenter stopped is shown as failed`() = runTest {
     val sending = content().copy(rating = RatingState.Open(RatingStep.Comment(3, SendStatus.Sending)))
     presenter.test(sending) {
-      assertThat(awaitContentItem().rating).isEqualTo(RatingState.Open(RatingStep.Comment(3)))
+      assertThat(awaitContentItem().rating).isEqualTo(RatingState.Open(RatingStep.Comment(3, SendStatus.Failed)))
       cancelAndIgnoreRemainingEvents()
     }
   }

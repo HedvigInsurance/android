@@ -116,8 +116,9 @@ class ClaimRatingStateMachineTest {
   }
 
   @Test
-  fun `an interrupted send behind a hidden sheet is reset and shown so it can be sent again`() {
-    assertThat(Open(Comment(4, Sending), isSheetHidden = true).withInterruptedSendReset()).isEqualTo(Open(Comment(4)))
+  fun `an interrupted send behind a hidden sheet is shown as failed so it can be sent again`() {
+    assertThat(Open(Comment(4, Sending), isSheetHidden = true).withInterruptedSendFailed())
+      .isEqualTo(Open(Comment(4, Failed)))
   }
 
   @Test
@@ -138,14 +139,14 @@ class ClaimRatingStateMachineTest {
   }
 
   @Test
-  fun `an interrupted send is reset so it can be sent again`() {
-    assertThat(Open(Comment(4, Sending)).withInterruptedSendReset()).isEqualTo(Open(Comment(4)))
+  fun `an interrupted send is shown as failed so it can be sent again`() {
+    assertThat(Open(Comment(4, Sending)).withInterruptedSendFailed()).isEqualTo(Open(Comment(4, Failed)))
   }
 
   @Test
-  fun `resetting an interrupted send leaves other states untouched`() {
+  fun `failing an interrupted send leaves other states untouched`() {
     listOf(Closed, Open(Stars), Open(Comment(4, Failed)), Open(ThankYou(4))).forEach { state ->
-      assertThat(state.withInterruptedSendReset()).isEqualTo(state)
+      assertThat(state.withInterruptedSendFailed()).isEqualTo(state)
     }
   }
 
