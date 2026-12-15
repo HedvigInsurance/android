@@ -18,6 +18,8 @@ kotlin {
       implementation(libs.coroutines.core)
     }
     androidMain.dependencies {
+      // Not named in source: the compiler needs Lifecycle to call DefaultUnleash, which defaults a parameter of it.
+      implementation(libs.jetbrains.lifecycle.common)
       implementation(libs.kotlinx.serialization.json)
       implementation(libs.unleash)
       implementation(projects.authCorePublic)
