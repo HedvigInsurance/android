@@ -36,6 +36,9 @@ class TrustlyCheckoutLog internal constructor(
   private val consoleLines = AtomicInt(0)
   private val steps = AtomicInt(0)
 
+  /** Closed for good by the first step with a heading that is not before the bank login. */
+  private val buttonLabelsClosed = AtomicBoolean(false)
+
   @Volatile
   private var lastEvent: String = "opened"
 
@@ -270,12 +273,17 @@ class TrustlyCheckoutLog internal constructor(
    * What the page shows right now, read from it every second or two. Logs only when it changed, so each line is one
    * step of the checkout.
    *
-   * The button labels are kept only before the first redirect to BankID: until the member has logged in, the page
-   * knows nothing about them. After it, they are dropped here, before the step is compared, stored or logged.
+   * The button labels are kept only on the screens before the bank login ([isBeforeBankLogin]), and only until the
+   * first redirect to BankID or the first screen after the login, whichever comes first: until the member has logged
+   * in, the page knows nothing about them. Otherwise they are dropped here, before the step is compared, stored or
+   * logged. A step without a heading has its labels dropped too, but does not close the gate.
    */
   internal fun step(probed: TrustlyPageStep?) {
     if (probed == null) return
-    val current = if (redirects.load() > 0) probed.withButtonLabelsWithheld() else probed
+    val heading = probed.heading
+    if (heading != null && !isBeforeBankLogin(heading)) buttonLabelsClosed.store(true)
+    val labelsAllowed = heading != null && redirects.load() == 0 && !buttonLabelsClosed.load()
+    val current = if (labelsAllowed) probed else probed.withButtonLabelsWithheld()
     val previous = page
     page = current
     if (previous != null && previous.sameStepAs(current)) return

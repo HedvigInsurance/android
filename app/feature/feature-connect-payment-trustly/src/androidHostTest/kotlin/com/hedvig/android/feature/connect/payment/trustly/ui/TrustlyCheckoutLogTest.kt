@@ -174,7 +174,7 @@ class TrustlyCheckoutLogTest {
       "TrustlyCheckout: step orderId=42 n=1 heading=\"Välj bank\" subheading=none dialog=none route=/checkout " +
         "title=\"Trustly\" inputs=1 buttons=3 frames=0 secondsOpen=0 buttonLabels=none",
       "TrustlyCheckout: step orderId=42 n=2 heading=\"Identifiera dig med BankID\" subheading=none dialog=none " +
-        "route=/checkout title=\"Trustly\" inputs=0 buttons=1 frames=0 secondsOpen=12 buttonLabels=none",
+        "route=/checkout title=\"Trustly\" inputs=0 buttons=1 frames=0 secondsOpen=12 buttonLabels=withheld",
       "TrustlyCheckout: background orderId=42 redirects=0 step=2 heading=\"Identifiera dig med BankID\" " +
         "subheading=none dialog=none",
     )
@@ -480,6 +480,82 @@ class TrustlyCheckoutLogTest {
     assertThat(withheldA.sameStepAs(withheldB)).isEqualTo(true)
     assertThat(labelled(listOf("Avbryt")).sameStepAs(withheldA)).isEqualTo(true)
     assertThat(withheldA.sameStepAs(labelled(listOf("Avbryt")))).isEqualTo(true)
+  }
+
+  @Test
+  fun `only the screens before the bank login are on the label allowlist`() {
+    assertThat(isBeforeBankLogin("Välj bank")).isEqualTo(true)
+    assertThat(isBeforeBankLogin("Anslut till Swedbank")).isEqualTo(true)
+    assertThat(isBeforeBankLogin("BankID är redan startat")).isEqualTo(true)
+    assertThat(isBeforeBankLogin("Vi kan inte ansluta till din bank")).isEqualTo(true)
+    assertThat(isBeforeBankLogin("Välj bank igen")).isEqualTo(false)
+    assertThat(isBeforeBankLogin("Anslut till")).isEqualTo(false)
+    assertThat(isBeforeBankLogin("Nästan klar")).isEqualTo(false)
+    assertThat(isBeforeBankLogin("Välj konto för Autogiro")).isEqualTo(false)
+    assertThat(isBeforeBankLogin("Choose bank")).isEqualTo(false)
+  }
+
+  @Test
+  fun `a step without a heading is withheld but leaves the label gate open`() {
+    val log = TrustlyCheckoutLog(orderId = "42")
+
+    log.step(trustlyPageStep(null, "/c", "Trustly", 0, 1, 0, buttonLabels = listOf("Avbryt")))
+    log.step(trustlyPageStep("Välj bank", "/c", "Trustly", 0, 2, 0, buttonLabels = listOf("Swedbank", "Avbryt")))
+
+    assertThat(lines.map { it.substringAfter(" buttonLabels=") }).containsExactly(
+      "withheld",
+      "\"Swedbank|Avbryt\"",
+    )
+  }
+
+  @Test
+  fun `a heading after the bank login closes the label gate for the rest of the checkout`() {
+    val log = TrustlyCheckoutLog(orderId = "42")
+
+    log.step(trustlyPageStep("Välj bank", "/c", "Trustly", 0, 1, 0, buttonLabels = listOf("Swedbank")))
+    log.step(trustlyPageStep("Anslut till Swedbank", "/c", "Trustly", 1, 2, 0, buttonLabels = listOf("Fortsätt")))
+    log.step(trustlyPageStep("Nästan klar", "/c", "Trustly", 1, 2, 0, buttonLabels = listOf("Lönekonto")))
+    log.step(trustlyPageStep("Välj bank", "/c", "Trustly", 0, 1, 0, buttonLabels = listOf("Swedbank")))
+    log.step(trustlyPageStep(null, "/c", "Trustly", 0, 0, 0, buttonLabels = emptyList()))
+    log.step(trustlyPageStep("Anslut till Swedbank", "/c", "Trustly", 1, 2, 0, buttonLabels = listOf("Fortsätt")))
+
+    assertThat(
+      lines.map {
+        it.substringAfter("heading=").substringBefore(" ") + " " +
+          it.substringAfter(" buttonLabels=")
+      },
+    )
+      .containsExactly(
+        "\"Välj \"Swedbank\"",
+        "\"Anslut \"Fortsätt\"",
+        "\"Nästan withheld",
+        "\"Välj withheld",
+        "none withheld",
+        "\"Anslut withheld",
+      )
+    lines.forEach { assertThat(it).doesNotContain("Lönekonto") }
+  }
+
+  @Test
+  fun `a screen after the bank login is withheld also when no redirect happened`() {
+    val log = TrustlyCheckoutLog(orderId = "42")
+
+    log.step(trustlyPageStep("Nästan klar", "/c", "Trustly", 1, 5, 0, buttonLabels = listOf("Tillbaka", "Fortsätt")))
+
+    assertThat(lines.single()).isEqualTo(
+      "TrustlyCheckout: step orderId=42 n=1 heading=\"Nästan klar\" subheading=none dialog=none route=/c " +
+        "title=\"Trustly\" inputs=1 buttons=5 frames=0 secondsOpen=0 buttonLabels=withheld",
+    )
+  }
+
+  @Test
+  fun `an unknown heading in another language is withheld`() {
+    val log = TrustlyCheckoutLog(orderId = "42")
+
+    log.step(trustlyPageStep("Choose bank", "/c", "Trustly", 0, 1, 0, buttonLabels = listOf("Swedbank")))
+
+    assertThat(lines.single()).contains("buttonLabels=withheld")
+    assertThat(lines.single()).doesNotContain("Swedbank")
   }
 
   private object Checkout

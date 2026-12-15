@@ -316,6 +316,22 @@ internal const val MAX_HEADING_LENGTH = 60
 internal const val MAX_ROUTE_LENGTH = 80
 internal const val MAX_BUTTON_LABEL_LENGTH = 24
 internal const val MAX_BUTTON_LABELS = 12
+
+/**
+ * Whether [heading] is one of the checkout's screens before the bank login, the only screens whose button labels are
+ * logged. A member who logs in with a QR code or on another device never triggers a redirect to BankID, so the
+ * redirect count alone cannot tell when the page starts showing their accounts. Swedish only: any other heading,
+ * in any language, counts as after the login.
+ */
+internal fun isBeforeBankLogin(heading: String): Boolean = heading in BEFORE_BANK_LOGIN_HEADINGS ||
+  (heading.startsWith(BEFORE_BANK_LOGIN_HEADING_PREFIX) && heading.length > BEFORE_BANK_LOGIN_HEADING_PREFIX.length)
+
+private val BEFORE_BANK_LOGIN_HEADINGS = setOf(
+  "Välj bank",
+  "BankID är redan startat",
+  "Vi kan inte ansluta till din bank",
+)
+private const val BEFORE_BANK_LOGIN_HEADING_PREFIX = "Anslut till "
 internal const val MAX_DESCRIPTION_LENGTH = 80
 internal const val MAX_CONSOLE_MESSAGE_LENGTH = 200
 internal const val MAX_CONSOLE_LINES = 300
