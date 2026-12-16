@@ -98,6 +98,7 @@ import hedvig.resources.Res
 import hedvig.resources.app_info_submit_bug_go_back
 import hedvig.resources.general_continue_button
 import hedvig.resources.insurance_details_change_address_button
+import hedvig.resources.open_chat
 import hedvig.resources.something_went_wrong
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -113,6 +114,7 @@ internal fun EnterNewAddressDestination(
   navigateUp: () -> Unit,
   popBackstack: () -> Unit,
   exitFlow: () -> Unit,
+  goToChat: () -> Unit,
 ) {
   val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
   EnterNewAddressScreen(
@@ -120,6 +122,7 @@ internal fun EnterNewAddressDestination(
     navigateUp = navigateUp,
     popBackstack = popBackstack,
     exitFlow = exitFlow,
+    goToChat = goToChat,
     submitInput = { viewModel.emit(EnterNewAddressEvent.Submit) },
     dismissSubmissionError = { viewModel.emit(EnterNewAddressEvent.DismissSubmissionError) },
   )
@@ -131,6 +134,7 @@ private fun EnterNewAddressScreen(
   navigateUp: () -> Unit,
   popBackstack: () -> Unit,
   exitFlow: () -> Unit,
+  goToChat: () -> Unit,
   submitInput: () -> Unit,
   dismissSubmissionError: () -> Unit,
 ) {
@@ -157,6 +161,7 @@ private fun EnterNewAddressScreen(
             uiState = uiState,
             submitInput = submitInput,
             dismissSubmissionError = dismissSubmissionError,
+            goToChat = goToChat,
           )
         }
       }
@@ -169,6 +174,7 @@ private fun EnterNewAddressScreen(
   uiState: Content,
   submitInput: () -> Unit,
   dismissSubmissionError: () -> Unit,
+  goToChat: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   if (uiState.submittingInfoFailure != null) {
@@ -178,8 +184,15 @@ private fun EnterNewAddressScreen(
         NetworkFailure -> stringResource(Res.string.GENERAL_ERROR_BODY)
         is UserError -> uiState.submittingInfoFailure.message
       },
-      buttonText = stringResource(Res.string.GENERAL_RETRY),
-      onButtonClick = dismissSubmissionError,
+      buttonText = when (uiState.submittingInfoFailure) {
+        NetworkFailure -> stringResource(Res.string.GENERAL_RETRY)
+        is UserError -> stringResource(Res.string.open_chat)
+      },
+      onButtonClick = {
+        val failure = uiState.submittingInfoFailure
+        dismissSubmissionError()
+        if (failure is UserError) goToChat()
+      },
       onDismiss = dismissSubmissionError,
     )
   }
@@ -469,6 +482,7 @@ fun PreviewEnterNewAddressScreen() {
     ),
     submitInput = {},
     dismissSubmissionError = {},
+    goToChat = {},
   )
 }
 
@@ -477,6 +491,7 @@ fun PreviewEnterNewAddressScreen() {
 fun PreviewEnterNewAddressScreenFailure() {
   EnterNewAddressScreen(
     uiState = MissingOngoingMovingFlow,
+    {},
     {},
     {},
     {},

@@ -99,6 +99,7 @@ fun EntryProviderScope<HedvigNavKey>.movingFlowEntries(backstack: Backstack, goT
       navigateUp = backstack::navigateUp,
       popBackstack = backstack::popBackstack,
       exitFlow = { backstack.exitMovingFlow() },
+      goToChat = goToChat,
     )
   }
   entry<AddHouseInformationKey> { key ->
@@ -110,6 +111,7 @@ fun EntryProviderScope<HedvigNavKey>.movingFlowEntries(backstack: Backstack, goT
       navigateUp = backstack::navigateUp,
       popBackstack = backstack::popBackstack,
       exitFlow = { backstack.exitMovingFlow() },
+      goToChat = goToChat,
     )
   }
   entry<ChoseCoverageLevelAndDeductibleKey> { key ->
