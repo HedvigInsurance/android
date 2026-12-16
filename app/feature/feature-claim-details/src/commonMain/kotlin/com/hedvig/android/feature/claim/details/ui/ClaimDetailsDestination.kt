@@ -93,6 +93,12 @@ import com.hedvig.android.design.system.hedvig.rememberHedvigBottomSheetState
 import com.hedvig.android.design.system.hedvig.rememberHedvigDateTimeFormatter
 import com.hedvig.android.design.system.hedvig.rememberPreviewImageLoader
 import com.hedvig.android.design.system.hedvig.show
+import com.hedvig.android.feature.claim.details.ui.rating.AutoOpenRatingEffect
+import com.hedvig.android.feature.claim.details.ui.rating.ClaimRatingButton
+import com.hedvig.android.feature.claim.details.ui.rating.ClaimRatingSheet
+import com.hedvig.android.feature.claim.details.ui.rating.RatingButtonState
+import com.hedvig.android.feature.claim.details.ui.rating.RatingEvent
+import com.hedvig.android.feature.claim.details.ui.rating.RatingState
 import com.hedvig.android.logger.logcat
 import com.hedvig.android.shared.file.upload.ui.FilePickerBottomSheet
 import com.hedvig.android.ui.claimstatus.ClaimStatusCard
@@ -100,6 +106,7 @@ import com.hedvig.android.ui.claimstatus.model.ClaimPillType
 import com.hedvig.android.ui.claimstatus.model.ClaimProgressSegment
 import com.hedvig.android.ui.claimstatus.model.ClaimStatusCardUiState
 import hedvig.resources.CLAIMS_YOUR_CLAIM
+import hedvig.resources.CLAIM_RATING_SECTION_TITLE
 import hedvig.resources.DASHBOARD_OPEN_CHAT
 import hedvig.resources.MY_DOCUMENTS_INSURANCE_TERMS
 import hedvig.resources.REFERRALS_INFO_BUTTON_CONTENT_DESCRIPTION
@@ -136,6 +143,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun ClaimDetailsDestination(
   viewModel: ClaimDetailsViewModel,
+  openRatingOnLoad: Boolean,
   imageLoader: ImageLoader,
   appPackageId: String,
   navigateUp: () -> Unit,
@@ -146,6 +154,13 @@ internal fun ClaimDetailsDestination(
   sharePdf: (DownloadedFile) -> Unit,
 ) {
   val viewState by viewModel.uiState.collectAsStateWithLifecycle()
+  val content = viewState.safeCast<ClaimDetailUiState.Content>()
+  AutoOpenRatingEffect(
+    openRatingOnLoad = openRatingOnLoad,
+    isRatingButtonKnown = content?.isRatingButtonKnown == true,
+    ratingButton = content?.ratingButton,
+    openRating = { viewModel.emit(ClaimDetailsEvent.Rating(RatingEvent.OpenRequested)) },
+  )
   ClaimDetailScreen(
     uiState = viewState,
     imageLoader = imageLoader,
@@ -155,6 +170,7 @@ internal fun ClaimDetailsDestination(
     onDismissUploadError = { viewModel.emit(ClaimDetailsEvent.DismissUploadError) },
     retry = { viewModel.emit(ClaimDetailsEvent.Retry) },
     navigateUp = navigateUp,
+    onRatingEvent = { viewModel.emit(ClaimDetailsEvent.Rating(it)) },
     navigateToConversation = navigateToConversation,
     onFilesToUploadSelected = onFilesToUploadSelected,
     downloadFromUrl = { viewModel.emit(ClaimDetailsEvent.DownloadPdf(it)) },
@@ -176,12 +192,20 @@ private fun ClaimDetailScreen(
   onDismissUploadError: () -> Unit,
   retry: () -> Unit,
   navigateUp: () -> Unit,
+  onRatingEvent: (RatingEvent) -> Unit,
   navigateToConversation: (String) -> Unit,
   onFilesToUploadSelected: (files: List<Uri>, uploadUri: String) -> Unit,
   downloadFromUrl: (String) -> Unit,
   sharePdf: (DownloadedFile) -> Unit,
   onDismissDownloadError: () -> Unit,
 ) {
+  val openRating = uiState.safeCast<ClaimDetailUiState.Content>()?.rating as? RatingState.Open
+  ClaimRatingSheet(
+    step = openRating?.step,
+    isSheetHidden = openRating?.isSheetHidden == true,
+    onEvent = onRatingEvent,
+    openUrl = openUrl,
+  )
   Surface(
     color = HedvigTheme.colorScheme.backgroundPrimary,
     modifier = Modifier.fillMaxSize(),
@@ -220,6 +244,7 @@ private fun ClaimDetailScreen(
             } else {
               null
             },
+            onRateClaimClick = { onRatingEvent(RatingEvent.OpenRequested) },
             hasUnreadMessages = uiState.safeCast<ClaimDetailUiState.Content>()?.hasUnreadMessages == true,
             navigateToConversation = uiState.safeCast<ClaimDetailUiState.Content>()?.conversationId?.let {
               { navigateToConversation(it) }
@@ -254,6 +279,7 @@ private fun ClaimDetailContentScreen(
   onLaunchMediaRequest: () -> Unit,
   onPickFile: () -> Unit,
   onTakePhoto: (() -> Unit)?,
+  onRateClaimClick: () -> Unit,
   hasUnreadMessages: Boolean,
   navigateToConversation: (() -> Unit)?,
 ) {
@@ -300,6 +326,7 @@ private fun ClaimDetailContentScreen(
     hasUnreadMessages = hasUnreadMessages,
     navigateToConversation = navigateToConversation,
     onAddFilesButtonClick = fileTypeSelectBottomSheetState::show,
+    onRateClaimClick = onRateClaimClick,
   )
 }
 
@@ -322,6 +349,7 @@ private fun NonDynamicGrid(
   downloadFromUrl: (String) -> Unit,
   hasUnreadMessages: Boolean,
   onAddFilesButtonClick: () -> Unit,
+  onRateClaimClick: () -> Unit,
   navigateToConversation: (() -> Unit)?,
 ) {
   val explanationBottomSheetState = rememberHedvigBottomSheetState<Unit>()
@@ -377,6 +405,7 @@ private fun NonDynamicGrid(
       onAddFilesButtonClick = onAddFilesButtonClick,
       onDismissUploadError = onDismissUploadError,
       downloadFromUrl = downloadFromUrl,
+      onRateClaimClick = onRateClaimClick,
     )
   }
 }
@@ -551,6 +580,7 @@ private fun AfterGridContent(
   onAddFilesButtonClick: () -> Unit,
   onDismissUploadError: () -> Unit,
   downloadFromUrl: (url: String) -> Unit,
+  onRateClaimClick: () -> Unit,
 ) {
   Column {
     if (uiState.isUploadingFilesEnabled) {
@@ -611,6 +641,12 @@ private fun AfterGridContent(
         modifier = Modifier.padding(16.dp),
         isLoading = uiState.appealInstructionsUrl == uiState.isLoadingPdf,
       )
+    }
+    if (uiState.ratingButton != null) {
+      Spacer(Modifier.height(16.dp))
+      HedvigText(stringResource(Res.string.CLAIM_RATING_SECTION_TITLE), Modifier.padding(horizontal = 2.dp))
+      Spacer(Modifier.height(8.dp))
+      ClaimRatingButton(state = uiState.ratingButton, onClick = onRateClaimClick)
     }
     Spacer(Modifier.height(16.dp))
   }
@@ -879,6 +915,7 @@ private fun PreviewClaimDetailScreen(
         appPackageId = "",
         retry = { },
         navigateUp = {},
+        onRatingEvent = {},
         navigateToConversation = {},
         onFilesToUploadSelected = { _, _ -> },
       )
@@ -967,6 +1004,8 @@ private fun PreviewClaimDetailScreen(
           externalId = "EIR-2026-000123",
           handlerEmail = "claims@eir.se",
           isPartnerClaim = true,
+          hasSubmittedRating = false,
+          ratingButton = RatingButtonState.Enabled,
         ),
         openUrl = {},
         imageLoader = rememberPreviewImageLoader(),
@@ -977,6 +1016,7 @@ private fun PreviewClaimDetailScreen(
         onLaunchMediaRequest = {},
         onTakePhoto = {},
         onPickFile = {},
+        onRateClaimClick = {},
         onNavigateToImageViewer = { _, _ -> },
         hasUnreadMessages = withNotification,
         navigateToConversation = {},

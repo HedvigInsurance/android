@@ -21,6 +21,7 @@ kotlin {
       implementation(libs.apollo.runtime)
       implementation(libs.arrow.core)
       implementation(libs.arrow.fx)
+      implementation(libs.coroutines.core)
       implementation(libs.jetbrains.compose.foundation)
       implementation(libs.jetbrains.compose.runtime)
       implementation(libs.jetbrains.compose.ui)
@@ -57,14 +58,20 @@ kotlin {
       implementation(libs.androidx.other.coreKtx)
     }
     jvmTest.dependencies {
+      implementation(libs.apollo.testingSupport)
       implementation(libs.assertK)
       implementation(libs.coroutines.test)
       implementation(libs.junit)
+      implementation(libs.turbine)
+      implementation(projects.apolloOctopusTest)
+      implementation(projects.apolloTest)
       implementation(projects.authCorePublic)
       implementation(projects.coreDatastorePublic)
       implementation(projects.dataCrossSellAfterFlow)
+      implementation(projects.featureFlagsTest)
       implementation(projects.languageCore)
       implementation(projects.loggingTest)
+      implementation(projects.moleculeTest)
       implementation(projects.networkClients)
     }
   }

@@ -31,6 +31,7 @@ fun EntryProviderScope<HedvigNavKey>.claimDetailsEntries(
     val openPdf = rememberOpenPdf(applicationId)
     ClaimDetailsDestination(
       viewModel = viewModel,
+      openRatingOnLoad = key.openRating,
       imageLoader = imageLoader,
       appPackageId = appPackageId,
       navigateUp = backstack::navigateUp,

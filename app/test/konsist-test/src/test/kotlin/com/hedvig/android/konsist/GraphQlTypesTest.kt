@@ -94,7 +94,6 @@ class GraphQlTypesTest {
       "app/core/core-ui-data/UiMoney.kt#fromMoneyFragment",
       "app/core/core-ui-data/UiMoney.kt#fromItemCostFragment",
       "app/core/core-ui-data/UiNullableMoney.kt#fromMoneyFragment",
-      "app/data/data-cross-sell-after-claim-closed/CrossSellAfterClaimClosedRepository.kt#acknowledgeClaimClosedStatus",
       "app/data/data-paying-member/PayinAccount.kt#toPayinAccount",
       "app/data/data-product-variant/data-product-variant-public/AddonVariant.kt#toAddonVariant",
       "app/data/data-product-variant/data-product-variant-public/ProductVariant.kt#InsuranceVariantDocument",

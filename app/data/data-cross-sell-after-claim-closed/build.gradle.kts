@@ -17,5 +17,14 @@ kotlin {
       implementation(projects.coreCommonPublic)
       implementation(projects.dataCrossSellAfterFlow)
     }
+    jvmTest.dependencies {
+      implementation(libs.apollo.testingSupport)
+      implementation(libs.assertK)
+      implementation(libs.coroutines.test)
+      implementation(libs.junit)
+      implementation(projects.apolloTest)
+      implementation(projects.coreCommonTest)
+      implementation(projects.loggingTest)
+    }
   }
 }
