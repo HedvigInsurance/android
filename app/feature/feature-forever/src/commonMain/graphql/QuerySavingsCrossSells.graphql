@@ -1,0 +1,44 @@
+query SavingsCrossSells($input: CrossSellInput!) {
+  currentMember {
+    crossSellV2(input: $input) {
+      recommendedCrossSell {
+        crossSell {
+          ...SavingsCrossSellFragment
+        }
+        bannerText
+        discountText
+        buttonText
+        buttonDescription
+        backgroundPillowImages {
+          leftImage {
+            src
+          }
+          rightImage {
+            src
+          }
+        }
+      }
+      otherCrossSells {
+        ...SavingsCrossSellFragment
+      }
+    }
+  }
+}
+
+fragment SavingsCrossSellFragment on CrossSell {
+  id
+  title
+  description
+  storeUrl
+  buttonTitle
+  pillowImageSmall {
+    src
+    id
+    alt
+  }
+  pillowImageLarge {
+    src
+    id
+    alt
+  }
+}

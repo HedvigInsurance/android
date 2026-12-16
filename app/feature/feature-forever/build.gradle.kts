@@ -17,6 +17,7 @@ kotlin {
       implementation(libs.apollo.normalizedCache)
       implementation(libs.apollo.runtime)
       implementation(libs.arrow.core)
+      implementation(libs.arrow.fx)
       implementation(libs.coil.coil)
       implementation(libs.coroutines.core)
       implementation(libs.jetbrains.compose.foundation)
@@ -36,6 +37,7 @@ kotlin {
       implementation(projects.coreResources)
       implementation(projects.coreUiData)
       implementation(projects.crossSells)
+      implementation(projects.dataContract)
       implementation(projects.designSystemHedvig)
       implementation(projects.experimentsPublic)
       implementation(projects.featureForeverNavigation)
@@ -55,6 +57,7 @@ kotlin {
       implementation(projects.experimentsTest)
       implementation(projects.loggingTest)
       implementation(projects.moleculeTest)
+      implementation(projects.testClock)
       implementation(projects.trackingTest)
     }
   }

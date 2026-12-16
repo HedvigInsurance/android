@@ -200,7 +200,10 @@ internal fun EntryProviderScope<HedvigNavKey>.hedvigEntryProvider(
     navigateToTrustly = navigateToTrustly,
   )
   foreverEntries(
+    backstack = backstack,
+    imageLoader = imageLoader,
     openUrl = openUrl,
+    openCrossSellUrl = openCrossSellUrl,
     isSavingsTabShown = isSavingsTabShown,
   )
   paymentsEntries(
