@@ -112,6 +112,7 @@ internal fun EntryProviderScope<HedvigNavKey>.hedvigEntryProvider(
   languageService: LanguageService,
   hedvigBuildConstants: HedvigBuildConstants,
   resetOnboardingSeenUseCase: ResetOnboardingSeenUseCase,
+  isSavingsTabShown: () -> Boolean,
 ) {
   val shouldShowRequestPermissionRationale: (String) -> Boolean = appHost::shouldShowPermissionRationale
   val navigateToTrustly: () -> Unit = { backstack.add(TrustlyKey()) }
@@ -198,7 +199,10 @@ internal fun EntryProviderScope<HedvigNavKey>.hedvigEntryProvider(
     backstack = backstack,
     navigateToTrustly = navigateToTrustly,
   )
-  foreverEntries(openUrl = openUrl)
+  foreverEntries(
+    openUrl = openUrl,
+    isSavingsTabShown = isSavingsTabShown,
+  )
   paymentsEntries(
     backstack = backstack,
     navigateToPayinAccount = navigateToPayinAccount,

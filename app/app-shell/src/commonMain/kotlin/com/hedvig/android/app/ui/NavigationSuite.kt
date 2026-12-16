@@ -20,6 +20,7 @@ import com.hedvig.android.design.system.hedvig.NavigationRail
 import com.hedvig.android.design.system.hedvig.NotificationCircleDefaultColor
 import com.hedvig.android.design.system.hedvig.Surface
 import com.hedvig.android.design.system.hedvig.TopAppBarWithBack
+import com.hedvig.android.feature.forever.savings.ui.savingsTabTitle
 import com.hedvig.android.navigation.common.HedvigNavKey
 import com.hedvig.android.navigation.common.TopLevelTab
 import com.hedvig.android.navigation.compose.NavigationSuiteType
@@ -59,6 +60,7 @@ internal fun rememberHedvigChromeStrategy(
           null -> null
         }
         val topLevelTabs by hedvigAppState.topLevelTabs.collectAsState()
+        val isSavingsTabShown by hedvigAppState.isSavingsTabShown.collectAsState()
         NavigationSuiteChrome(
           navigationSuiteType = hedvigAppState.windowSizeClass.navigationSuiteType,
           topLevelTabs = topLevelTabs,
@@ -66,6 +68,9 @@ internal fun rememberHedvigChromeStrategy(
           onNavigateToTopLevelTab = hedvigAppState.backstackController::selectTopLevel,
           getNotificationBadgeColor = { tab ->
             if (tab == TopLevelTab.Payments) paymentsBadgeColor else null
+          },
+          getTitleOverride = { tab ->
+            if (tab == TopLevelTab.Forever && isSavingsTabShown) savingsTabTitle() else null
           },
         )
       },
@@ -95,6 +100,7 @@ internal fun NavigationSuiteChrome(
   onNavigateToTopLevelTab: (TopLevelTab) -> Unit,
   modifier: Modifier = Modifier,
   getNotificationBadgeColor: (TopLevelTab) -> Color? = { null },
+  getTitleOverride: @Composable (TopLevelTab) -> String? = { null },
 ) {
   when (navigationSuiteType) {
     NavigationSuiteType.NavigationBar -> NavigationBar(
@@ -102,6 +108,7 @@ internal fun NavigationSuiteChrome(
       onNavigateToDestination = onNavigateToTopLevelTab,
       getIsCurrentlySelected = { it == currentTopLevelTab },
       getNotificationBadgeColor = getNotificationBadgeColor,
+      getTitleOverride = getTitleOverride,
       modifier = modifier,
     )
 
@@ -111,6 +118,7 @@ internal fun NavigationSuiteChrome(
       getIsCurrentlySelected = { it == currentTopLevelTab },
       isExtraTall = navigationSuiteType == NavigationSuiteType.NavigationRailXLarge,
       getNotificationBadgeColor = getNotificationBadgeColor,
+      getTitleOverride = getTitleOverride,
       modifier = modifier,
     )
   }

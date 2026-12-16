@@ -60,6 +60,7 @@ kotlin {
       implementation(projects.featureDeleteAccount)
       implementation(projects.featureEditCoinsured)
       implementation(projects.featureEditCoinsuredNavigation)
+      implementation(projects.experimentsPublic)
       implementation(projects.featureFlags)
       implementation(projects.featureForever)
       implementation(projects.featureForeverNavigation)

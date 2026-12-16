@@ -171,6 +171,7 @@ private fun registerSharedEntries(scope: EntryProviderScope<HedvigNavKey>, graph
     graph.languageService,
     graph.hedvigBuildConstants,
     graph.resetOnboardingSeenUseCase,
+    { false },
   )
   check(method.parameterTypes.size == arguments.size) {
     "hedvigEntryProvider takes ${method.parameterTypes.toList()}, update this call"

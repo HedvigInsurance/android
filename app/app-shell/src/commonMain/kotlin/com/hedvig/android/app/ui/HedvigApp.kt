@@ -67,6 +67,7 @@ import com.hedvig.android.design.system.hedvig.DemoModeLabel
 import com.hedvig.android.design.system.hedvig.Surface
 import com.hedvig.android.design.system.hedvig.motion.MotionDefaults
 import com.hedvig.android.design.system.hedvig.rememberGlobalSnackBarState
+import com.hedvig.android.experiments.ExperimentProvider
 import com.hedvig.android.feature.addon.purchase.navigation.AddonPurchaseKey
 import com.hedvig.android.feature.cross.sell.sheet.CrossSellSheet
 import com.hedvig.android.feature.home.home.navigation.HomeKey
@@ -109,6 +110,7 @@ fun HedvigApp(
   windowSizeClass: WindowSizeClass,
   settingsDataStore: SettingsDataStore,
   featureManager: FeatureManager,
+  experimentProvider: ExperimentProvider,
   authTokenService: AuthTokenService,
   demoManager: DemoManager,
   memberIdService: MemberIdService,
@@ -136,6 +138,7 @@ fun HedvigApp(
     windowSizeClass = windowSizeClass,
     settingsDataStore = settingsDataStore,
     featureManager = featureManager,
+    experimentProvider = experimentProvider,
     paymentsNotificationBadgeService = paymentsNotificationBadgeService,
   )
   val darkTheme = hedvigAppState.darkTheme
@@ -255,6 +258,7 @@ fun HedvigApp(
                           languageService = languageService,
                           hedvigBuildConstants = hedvigBuildConstants,
                           resetOnboardingSeenUseCase = resetOnboardingSeenUseCase,
+                          isSavingsTabShown = { hedvigAppState.isSavingsTabShown.value },
                         )
                       },
                     ),

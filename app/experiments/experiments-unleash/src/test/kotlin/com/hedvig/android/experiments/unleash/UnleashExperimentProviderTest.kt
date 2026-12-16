@@ -1,11 +1,11 @@
 package com.hedvig.android.experiments.unleash
 
+import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
-import app.cash.turbine.test
 import com.hedvig.android.core.common.ApplicationScope
 import com.hedvig.android.experiments.Experiment
 import com.hedvig.android.logger.TestLogcatLoggingRule
@@ -99,6 +99,7 @@ class UnleashExperimentProviderTest {
     provider.activeExperiments()
     assertThat(currentTime - thirdStart).isEqualTo(3_000L)
   }
+
   @Test
   fun `variantOf emits null until the member's toggles arrive, then the variant`() = runTest {
     val flags = FakeExperimentFlags(mutableMapOf("savings_tab_experiment" to "SAVINGS"))

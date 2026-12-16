@@ -79,6 +79,7 @@ fun NavigationBar(
   getIsCurrentlySelected: (TopLevelTab) -> Boolean,
   modifier: Modifier = Modifier,
   getNotificationBadgeColor: (TopLevelTab) -> Color? = { null },
+  getTitleOverride: @Composable (TopLevelTab) -> String? = { null },
 ) {
   val borderColor = NavigationTokens.BorderColor.value
   NavigationContainer(modifier) {
@@ -95,7 +96,7 @@ fun NavigationBar(
         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
     ) {
       for (destination in destinations) {
-        val name = stringResource(destination.titleTextId())
+        val name = getTitleOverride(destination) ?: stringResource(destination.titleTextId())
         val selected = getIsCurrentlySelected(destination)
         NavigationItem(
           icon = if (selected) {
@@ -132,6 +133,7 @@ fun NavigationRail(
   isExtraTall: Boolean,
   modifier: Modifier = Modifier,
   getNotificationBadgeColor: (TopLevelTab) -> Color? = { null },
+  getTitleOverride: @Composable (TopLevelTab) -> String? = { null },
 ) {
   val borderColor = NavigationTokens.BorderColor.value
   NavigationContainer(modifier.fillMaxHeight()) {
@@ -172,7 +174,7 @@ fun NavigationRail(
           } else {
             destination.unselectedIcon()
           },
-          text = stringResource(destination.titleTextId()),
+          text = getTitleOverride(destination) ?: stringResource(destination.titleTextId()),
           selected = selected,
           onClick = { onNavigateToDestination(destination) },
           itemPaddings = PaddingValues(

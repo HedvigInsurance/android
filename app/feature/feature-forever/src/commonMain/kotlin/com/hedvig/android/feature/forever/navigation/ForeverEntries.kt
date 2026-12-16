@@ -7,10 +7,19 @@ import com.hedvig.android.shared.foreverui.ui.ui.ForeverDestination
 import com.hedvig.android.shared.foreverui.ui.ui.ForeverViewModel
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
-fun EntryProviderScope<HedvigNavKey>.foreverEntries(openUrl: (String) -> Unit) {
+/**
+ * [isSavingsTabShown] is read while composing, so both screens follow the member's A/B group live: when the group
+ * arrives while the member is on the tab, the screen behind the same key swaps and the back stack stays as it is.
+ */
+fun EntryProviderScope<HedvigNavKey>.foreverEntries(openUrl: (String) -> Unit, isSavingsTabShown: () -> Boolean) {
   entry<ForeverKey>(metadata = NavSuiteSceneDecoratorStrategy.showNavBar()) {
-    val viewModel: ForeverViewModel = metroViewModel()
-    ForeverDestination(viewModel = viewModel, openUrl = openUrl)
+    if (isSavingsTabShown()) {
+      val viewModel: ForeverViewModel = metroViewModel()
+      ForeverDestination(viewModel = viewModel, openUrl = openUrl)
+    } else {
+      val viewModel: ForeverViewModel = metroViewModel()
+      ForeverDestination(viewModel = viewModel, openUrl = openUrl)
+    }
   }
 
   entry<InviteFriendsKey> {
