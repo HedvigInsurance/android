@@ -43,4 +43,29 @@ class SanitisedPageTextTest {
     assertThat(sanitisedRoute("/checkout/0a1b2c3d4e5f#/select-bank?x=1")).isEqualTo("/checkout/{id}#/select-bank")
     assertThat(sanitisedRoute("")).isNull()
   }
+
+  @Test
+  fun `a button label with any digit is replaced whole`() {
+    assertThat(sanitisedButtonLabel("Konto 1")).isEqualTo("#")
+    assertThat(sanitisedButtonLabel("Lönekonto 8327-9 123 456")).isEqualTo("#")
+    assertThat(sanitisedButtonLabel("Steg 2")).isEqualTo("#")
+  }
+
+  @Test
+  fun `an empty button label is a dash`() {
+    assertThat(sanitisedButtonLabel("")).isEqualTo("-")
+    assertThat(sanitisedButtonLabel("  \n ")).isEqualTo("-")
+    assertThat(sanitisedButtonLabel(null)).isEqualTo("-")
+    assertThat(sanitisedButtonLabel("|\"|")).isEqualTo("-")
+  }
+
+  @Test
+  fun `a button label is collapsed, capped and loses pipes and quotes`() {
+    assertThat(sanitisedButtonLabel("  Öppna \n BankID ")).isEqualTo("Öppna BankID")
+    assertThat(sanitisedButtonLabel("Fortsätt|Avbryt")).isEqualTo("FortsättAvbryt")
+    assertThat(sanitisedButtonLabel("Säg \"hej\"")).isEqualTo("Säg hej")
+    assertThat(sanitisedButtonLabel("Använd BankID på en annan enhet")).isEqualTo("Använd BankID på en a...")
+    assertThat(sanitisedButtonLabel("Använd BankID på en annan enhet").length).isEqualTo(24)
+    assertThat(sanitisedButtonLabel("Skickat till a@example.se")).isEqualTo("Skickat till {email}")
+  }
 }

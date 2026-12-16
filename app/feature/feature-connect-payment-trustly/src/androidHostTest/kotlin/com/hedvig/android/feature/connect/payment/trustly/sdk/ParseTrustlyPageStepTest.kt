@@ -25,6 +25,24 @@ class ParseTrustlyPageStepTest {
     assertThat(step.frames).isEqualTo(1)
     assertThat(step.subheading).isEqualTo("Konto {n}")
     assertThat(step.dialog).isEqualTo("Vill du gå tillbaka?")
+    assertThat(step.buttonLabels).isNull()
+  }
+
+  @Test
+  fun `the button labels in the ninth element are parsed and sanitised`() {
+    val step = parseTrustlyPageStep(
+      """["Välj bank","/checkout","Trustly",1,4,0,"","",["Öppna BankID","Konto 12","","Avbryt"]]""",
+    )
+
+    assertThat(step!!.buttonLabels).isEqualTo(listOf("Öppna BankID", "#", "-", "Avbryt"))
+    assertThat(step.heading).isEqualTo("Välj bank")
+    assertThat(step.buttons).isEqualTo(4)
+  }
+
+  @Test
+  fun `an empty label list parses as empty, and a malformed one as none`() {
+    assertThat(parseTrustlyPageStep("""["Välj bank","/c","",0,0,0,"","",[]]""")!!.buttonLabels).isEqualTo(emptyList())
+    assertThat(parseTrustlyPageStep("""["Välj bank","/c","",0,0,0,"","","x"]""")!!.buttonLabels).isNull()
   }
 
   @Test

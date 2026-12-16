@@ -5,7 +5,11 @@ import kotlin.concurrent.Volatile
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-/** What the checkout page shows at one moment. Every text field has been through [sanitisedPageText]. */
+/**
+ * What the checkout page shows at one moment. Every text field has been through [sanitisedPageText], and every button
+ * label through [sanitisedButtonLabel]. [buttonLabelsWithheld] is true once the labels were dropped, so they are not
+ * logged, and [buttonLabels] is null then.
+ */
 internal class TrustlyPageStep(
   val heading: String?,
   val subheading: String?,
@@ -15,14 +19,34 @@ internal class TrustlyPageStep(
   val inputs: Int?,
   val buttons: Int?,
   val frames: Int?,
+  val buttonLabels: List<String>?,
+  val buttonLabelsWithheld: Boolean = false,
 ) {
-  /** The button count is left out: it changes while the page shows a spinner, within one step. */
+  /**
+   * The button count is left out: it changes while the page shows a spinner, within one step. The button labels are
+   * compared only while neither step has withheld them.
+   */
   fun sameStepAs(other: TrustlyPageStep): Boolean = heading == other.heading &&
     subheading == other.subheading &&
     dialog == other.dialog &&
     route == other.route &&
     title == other.title &&
-    inputs == other.inputs
+    inputs == other.inputs &&
+    (buttonLabelsWithheld || other.buttonLabelsWithheld || buttonLabels.orEmpty() == other.buttonLabels.orEmpty())
+
+  /** This step without its button labels. */
+  fun withButtonLabelsWithheld(): TrustlyPageStep = TrustlyPageStep(
+    heading = heading,
+    subheading = subheading,
+    dialog = dialog,
+    route = route,
+    title = title,
+    inputs = inputs,
+    buttons = buttons,
+    frames = frames,
+    buttonLabels = null,
+    buttonLabelsWithheld = true,
+  )
 }
 
 /**
@@ -38,13 +62,14 @@ internal fun trustlyPageStep(
   frames: Int?,
   subheading: String? = null,
   dialog: String? = null,
+  buttonLabels: List<String?>? = null,
 ): TrustlyPageStep? {
   if (heading.isNullOrBlank() && subheading.isNullOrBlank() && dialog.isNullOrBlank() &&
     (route.isNullOrBlank() || route == "blank")
   ) {
     return null
   }
-  return trustlyPageStepOf(heading, subheading, dialog, route, title, inputs, buttons, frames)
+  return trustlyPageStepOf(heading, subheading, dialog, route, title, inputs, buttons, frames, buttonLabels)
 }
 
 private fun trustlyPageStepOf(
@@ -56,6 +81,7 @@ private fun trustlyPageStepOf(
   inputs: Int?,
   buttons: Int?,
   frames: Int?,
+  buttonLabels: List<String?>?,
 ): TrustlyPageStep = TrustlyPageStep(
   heading = sanitisedPageText(heading, MAX_HEADING_LENGTH),
   subheading = sanitisedPageText(subheading, MAX_HEADING_LENGTH, maskAllDigits = true),
@@ -65,7 +91,19 @@ private fun trustlyPageStepOf(
   inputs = inputs,
   buttons = buttons,
   frames = frames,
+  buttonLabels = buttonLabels?.take(MAX_BUTTON_LABELS)?.map(::sanitisedButtonLabel),
 )
+
+/**
+ * A button's label made safe to log: through [sanitisedPageText], then replaced whole by `#` when it has any digit,
+ * so no part of a number is ever logged, `-` when it is empty (an icon-only button), without `|` and `"`, and capped
+ * at [MAX_BUTTON_LABEL_LENGTH].
+ */
+internal fun sanitisedButtonLabel(label: String?): String {
+  if (label != null && label.any { it.isDigit() }) return "#"
+  val stripped = label?.replace("|", "")?.replace("\"", "")
+  return sanitisedPageText(stripped, MAX_BUTTON_LABEL_LENGTH) ?: "-"
+}
 
 /**
  * Text written by Trustly's page (headings, console messages, error descriptions), made safe to log: whitespace
@@ -276,6 +314,24 @@ internal const val TRUSTLY_REDIRECT_REQUEST_CODE = 0
 
 internal const val MAX_HEADING_LENGTH = 60
 internal const val MAX_ROUTE_LENGTH = 80
+internal const val MAX_BUTTON_LABEL_LENGTH = 24
+internal const val MAX_BUTTON_LABELS = 12
+
+/**
+ * Whether [heading] is one of the checkout's screens before the bank login, the only screens whose button labels are
+ * logged. A member who logs in with a QR code or on another device never triggers a redirect to BankID, so the
+ * redirect count alone cannot tell when the page starts showing their accounts. Swedish only: any other heading,
+ * in any language, counts as after the login.
+ */
+internal fun isBeforeBankLogin(heading: String): Boolean = heading in BEFORE_BANK_LOGIN_HEADINGS ||
+  (heading.startsWith(BEFORE_BANK_LOGIN_HEADING_PREFIX) && heading.length > BEFORE_BANK_LOGIN_HEADING_PREFIX.length)
+
+private val BEFORE_BANK_LOGIN_HEADINGS = setOf(
+  "Välj bank",
+  "BankID är redan startat",
+  "Vi kan inte ansluta till din bank",
+)
+private const val BEFORE_BANK_LOGIN_HEADING_PREFIX = "Anslut till "
 internal const val MAX_DESCRIPTION_LENGTH = 80
 internal const val MAX_CONSOLE_MESSAGE_LENGTH = 200
 internal const val MAX_CONSOLE_LINES = 300

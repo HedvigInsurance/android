@@ -34,15 +34,19 @@ internal fun parseTrustlyPageStep(result: String?): TrustlyPageStep? {
       frames = values.optInt(5, -1).takeIf { it >= 0 },
       subheading = values.optString(6).ifEmpty { null },
       dialog = values.optString(7).ifEmpty { null },
+      buttonLabels = values.optJSONArray(8)?.let { labels ->
+        List(labels.length()) { index -> if (labels.isNull(index)) null else labels.optString(index) }
+      },
     )
   }.getOrNull()
 }
 
 /**
- * Returns `[heading, route, title, inputs, buttons, frames, subheading, dialog]`, or null on a blank page: the first
- * visible h1 and the first visible h2 or h3 outside a dialog, the page's path and hash, the document title, how many
- * visible form fields and buttons and how many iframes it has, and the heading of a visible dialog or sheet (`present`
- * when it has no readable heading). Reads only.
+ * Returns `[heading, route, title, inputs, buttons, frames, subheading, dialog, buttonLabels]`, or null on a blank
+ * page: the first visible h1 and the first visible h2 or h3 outside a dialog, the page's path and hash, the document
+ * title, how many visible form fields and buttons and how many iframes it has, the heading of a visible dialog or sheet
+ * (`present` when it has no readable heading), and the labels of the first 12 visible buttons in page order (each
+ * button's own visible text on one line, else its aria-label, else empty, cut to 60 characters). Reads only.
  */
 private const val TRUSTLY_STEP_SCRIPT = """
 (function() {
@@ -86,6 +90,14 @@ private const val TRUSTLY_STEP_SCRIPT = """
       for (var i = 0; i < all.length && i < 200; i++) { if (visible(all[i])) n++; }
       return n;
     };
+    var oneLine = function(value) { return (value || '').replace(/\s+/g, ' ').trim(); };
+    var buttonLabels = [];
+    var buttons = document.querySelectorAll('button, [role=button]');
+    for (var b = 0; b < buttons.length && b < 200 && buttonLabels.length < 12; b++) {
+      if (!visible(buttons[b])) continue;
+      var label = oneLine(buttons[b].innerText) || oneLine(buttons[b].getAttribute('aria-label'));
+      buttonLabels.push(label.slice(0, 60));
+    }
     return [
       first('h1, [role=heading][aria-level="1"]', document, dialog),
       location.pathname + location.hash,
@@ -94,7 +106,8 @@ private const val TRUSTLY_STEP_SCRIPT = """
       count('button, [role=button]'),
       document.querySelectorAll('iframe').length,
       first('h2, h3, [role=heading][aria-level="2"], [role=heading][aria-level="3"]', document, dialog),
-      dialogHeading
+      dialogHeading,
+      buttonLabels
     ];
   } catch (e) {
     return null;
