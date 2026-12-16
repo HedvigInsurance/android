@@ -52,6 +52,8 @@ class SavingsOverviewTest {
     contracts = contracts,
   )
 
+  private val pendingBundle = discount("BUNDLE", statusDescription = "Pending", status = ContractDiscountStatus.Pending)
+
   private val activeFriend = FriendDiscount(isActive = true, activeDiscount = UiMoney(10.0, SEK))
 
   @Test
@@ -103,7 +105,7 @@ class SavingsOverviewTest {
       contracts = listOf(
         contract(
           discounts = listOf(
-            discount("BUNDLE", statusDescription = "Pending", status = ContractDiscountStatus.Pending),
+            pendingBundle,
           ),
         ),
         contract(isPending = true, startDate = null, discountsInfo = "Starts when your new insurance starts"),
@@ -116,7 +118,7 @@ class SavingsOverviewTest {
       contracts = listOf(
         contract(
           discounts = listOf(
-            discount("BUNDLE", statusDescription = "Pending", status = ContractDiscountStatus.Pending),
+            pendingBundle,
           ),
         ),
       ),
