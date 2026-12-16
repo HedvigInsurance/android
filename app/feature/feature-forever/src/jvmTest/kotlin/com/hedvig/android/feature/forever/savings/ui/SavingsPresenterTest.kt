@@ -30,6 +30,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 
+private typealias SavingsTestContext = MoleculePresenterTestContext<SavingsEvent, SavingsUiState>
+
 class SavingsPresenterTest {
   @get:Rule
   val testLogcatLogger = TestLogcatLoggingRule()
@@ -88,26 +90,24 @@ class SavingsPresenterTest {
   }
 
   @Test
-  fun `opening the tab and tapping the cards are tracked`() = runTest {
+  fun `tapping the cards is tracked`() = runTest {
     presenter.test(SavingsUiState.Loading) {
       savingsRepository.result.add(friendsOnly.right())
       crossSellsUseCase.result.add(crossSells.right())
       campaignMessagesUseCase.result.add(ErrorMessage().left())
       awaitContent()
 
-      sendEvent(SavingsEvent.Opened)
       sendEvent(SavingsEvent.BundleCardClicked)
       sendEvent(SavingsEvent.InviteCardClicked)
       cancelAndIgnoreRemainingEvents()
     }
     assertThat(eventTrackingClient.events.map { it.name to it.parameters }).containsExactly(
-      "savings_tab_opened" to mapOf("variant" to "SAVINGS"),
       "savings_bundle_card_clicked" to mapOf("bundle_state" to "none"),
       "savings_invite_card_clicked" to emptyMap<String, Any?>(),
     )
   }
 
-  private suspend fun MoleculePresenterTestContext<SavingsEvent, SavingsUiState>.awaitContent(): SavingsUiState.Content {
+  private suspend fun SavingsTestContext.awaitContent(): SavingsUiState.Content {
     while (true) {
       val state = awaitItem()
       if (state is SavingsUiState.Content && !state.reloading) return state

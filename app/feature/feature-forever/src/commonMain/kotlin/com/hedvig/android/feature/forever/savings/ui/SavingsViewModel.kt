@@ -15,7 +15,6 @@ import com.hedvig.android.crosssells.CrossSellSheetData
 import com.hedvig.android.crosssells.CrossSellUserFlow
 import com.hedvig.android.crosssells.trackCrossSellClicked
 import com.hedvig.android.crosssells.trackCrossSellShown
-import com.hedvig.android.experiments.SavingsTabExperiment
 import com.hedvig.android.feature.forever.savings.data.BundleState
 import com.hedvig.android.feature.forever.savings.data.GetSavingsCrossSellsUseCase
 import com.hedvig.android.feature.forever.savings.data.SavingsOverview
@@ -54,9 +53,6 @@ internal class SavingsViewModel(
 
 internal sealed interface SavingsEvent {
   data object Retry : SavingsEvent
-
-  /** The tab came on screen. Sent on every visit, since the test counts members from their first one. */
-  data object Opened : SavingsEvent
 
   data object BundleCardClicked : SavingsEvent
 
@@ -100,13 +96,6 @@ internal class SavingsPresenter(
       when (event) {
         SavingsEvent.Retry -> {
           loadIteration++
-        }
-
-        SavingsEvent.Opened -> {
-          eventTrackingClient.trackEvent(
-            name = "savings_tab_opened",
-            parameters = mapOf("variant" to SavingsTabExperiment.SAVINGS),
-          )
         }
 
         SavingsEvent.BundleCardClicked -> {
