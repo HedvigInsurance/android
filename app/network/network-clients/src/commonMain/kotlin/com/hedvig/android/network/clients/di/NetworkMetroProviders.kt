@@ -2,6 +2,7 @@ package com.hedvig.android.network.clients.di
 
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.interceptor.ApolloInterceptor
+import com.apollographql.apollo.network.http.HttpInterceptor
 import com.apollographql.cache.normalized.api.NormalizedCacheFactory
 import com.apollographql.cache.normalized.memory.MemoryCacheFactory
 import com.apollographql.ktor.ktorClient
@@ -83,9 +84,11 @@ internal fun buildHedvigApolloClient(
   hedvigBuildConstants: HedvigBuildConstants,
   platformInterceptors: List<ApolloInterceptor>,
   networkLogPolicy: NetworkLogPolicy,
+  httpInterceptors: List<HttpInterceptor> = emptyList(),
 ): ApolloClient = ApolloClient.Builder()
   .apply { if (normalizedCacheFactory != null) with(Cache) { cache(normalizedCacheFactory) } }
   .ktorClient(httpClient)
+  .apply { httpInterceptors.forEach(::addHttpInterceptor) }
   .httpServerUrl(hedvigBuildConstants.urlGraphqlOctopus)
   .addHedvigInterceptors(platformInterceptors, networkLogPolicy)
   .build()

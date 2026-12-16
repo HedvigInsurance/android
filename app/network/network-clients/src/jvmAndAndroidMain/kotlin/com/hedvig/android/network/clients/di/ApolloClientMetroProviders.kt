@@ -10,8 +10,10 @@ import com.hedvig.android.core.common.di.AppScope
 import com.hedvig.android.core.common.di.BaseHttpClient
 import com.hedvig.android.core.common.di.PublicApolloClient
 import com.hedvig.android.core.demomode.DemoManager
+import com.hedvig.android.language.LanguageService
 import com.hedvig.android.network.clients.NetworkLogPolicy
 import com.hedvig.android.network.clients.apollo.LogoutOnUnauthenticatedInterceptor
+import com.hedvig.android.network.clients.apollo.PendingAccidentDiscountInterceptor
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
@@ -29,12 +31,19 @@ interface ApolloClientMetroProviders {
     httpClient: HttpClient,
     hedvigBuildConstants: HedvigBuildConstants,
     networkLogPolicy: NetworkLogPolicy,
+    languageService: LanguageService,
   ): ApolloClient = buildHedvigApolloClient(
     normalizedCacheFactory,
     httpClient,
     hedvigBuildConstants,
     apolloPlatformInterceptors(authTokenService, demoManager),
     networkLogPolicy,
+    // LOCAL ONLY, never to be merged: answers as storefront's unmerged 25% for 6 months accident offer would
+    httpInterceptors = if (hedvigBuildConstants.isProduction) {
+      emptyList()
+    } else {
+      listOf(PendingAccidentDiscountInterceptor(languageService::getLanguage))
+    },
   )
 
   /**
