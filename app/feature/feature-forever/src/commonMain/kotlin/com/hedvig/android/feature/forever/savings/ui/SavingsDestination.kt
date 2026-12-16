@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import com.hedvig.android.core.uidata.UiCurrencyCode.SEK
@@ -76,6 +77,10 @@ internal fun SavingsDestination(
   navigateToForeverPage: () -> Unit,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  LifecycleResumeEffect(viewModel) {
+    viewModel.emit(SavingsEvent.Reload)
+    onPauseOrDispose {}
+  }
   SavingsScreen(
     uiState = uiState,
     imageLoader = imageLoader,
@@ -220,7 +225,7 @@ private fun SavingsHeadline(overview: SavingsOverview) {
       Spacer(Modifier.height(16.dp))
       // TODO: Add "%1$s per year" / "%1$s per år" to Lokalise
       HighlightLabel(
-        labelText = "${overview.yearlyTotal} per year",
+        labelText = "${overview.yearlyTotal.rounded()} per year",
         size = HighLightSize.Small,
         color = HighlightColor.Green(HighlightShade.LIGHT),
       )
@@ -406,8 +411,10 @@ private fun InviteCard(perFriendDiscount: UiMoney?, onClick: () -> Unit) {
 @Composable
 private fun UiMoney.perMonth(): String = stringResource(
   Res.string.OFFER_COST_AND_PREMIUM_PERIOD_ABBREVIATION,
-  copy(amount = kotlin.math.round(amount)).toString(),
+  rounded().toString(),
 )
+
+private fun UiMoney.rounded(): UiMoney = copy(amount = kotlin.math.round(amount))
 
 @HedvigPreview
 @Composable

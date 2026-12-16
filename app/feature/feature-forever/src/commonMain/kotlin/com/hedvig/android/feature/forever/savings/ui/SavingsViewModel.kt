@@ -54,6 +54,9 @@ internal class SavingsViewModel(
 internal sealed interface SavingsEvent {
   data object Retry : SavingsEvent
 
+  /** The member came back to the tab, maybe after buying an insurance through the bundle card. */
+  data object Reload : SavingsEvent
+
   data object BundleCardClicked : SavingsEvent
 
   data object InviteCardClicked : SavingsEvent
@@ -96,6 +99,10 @@ internal class SavingsPresenter(
       when (event) {
         SavingsEvent.Retry -> {
           loadIteration++
+        }
+
+        SavingsEvent.Reload -> {
+          if (state is SavingsUiState.Content) loadIteration++
         }
 
         SavingsEvent.BundleCardClicked -> {

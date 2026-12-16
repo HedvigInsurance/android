@@ -170,10 +170,15 @@ private fun ForeverScreen(
     ) { uiStateAnimated ->
       when (uiStateAnimated) {
         ForeverUiState.Error -> {
-          HedvigErrorSection(
-            onButtonClick = reload,
-            modifier = Modifier.fillMaxSize(),
-          )
+          Column(Modifier.fillMaxSize()) {
+            if (navigateUp != null) {
+              TopAppBarWithBack(onClick = navigateUp, title = stringResource(Res.string.TAB_REFERRALS_TITLE))
+            }
+            HedvigErrorSection(
+              onButtonClick = reload,
+              modifier = Modifier.weight(1f),
+            )
+          }
         }
 
         Loading -> {

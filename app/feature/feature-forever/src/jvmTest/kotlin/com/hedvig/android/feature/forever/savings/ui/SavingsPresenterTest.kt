@@ -78,6 +78,23 @@ class SavingsPresenterTest {
   }
 
   @Test
+  fun `coming back to the tab reloads the savings, but not while they are still loading`() = runTest {
+    presenter.test(SavingsUiState.Loading) {
+      sendEvent(SavingsEvent.Reload)
+      savingsRepository.result.add(friendsOnly.right())
+      crossSellsUseCase.result.add(crossSells.right())
+      campaignMessagesUseCase.result.add(ErrorMessage().left())
+      assertThat(awaitContent().overview.friendCount).isEqualTo(1)
+
+      sendEvent(SavingsEvent.Reload)
+      savingsRepository.result.add(friendsOnly.copy(referrals = emptyList()).right())
+      crossSellsUseCase.result.add(crossSells.right())
+      campaignMessagesUseCase.result.add(ErrorMessage().left())
+      assertThat(awaitContent().overview.friendCount).isEqualTo(0)
+    }
+  }
+
+  @Test
   fun `a failed savings fetch is an error`() = runTest {
     presenter.test(SavingsUiState.Loading) {
       savingsRepository.result.add(ErrorMessage().left())

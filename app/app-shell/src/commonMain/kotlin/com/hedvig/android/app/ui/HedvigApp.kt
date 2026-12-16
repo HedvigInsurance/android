@@ -83,7 +83,6 @@ import com.hedvig.android.logger.withoutUrlQueries
 import com.hedvig.android.navigation.activity.ExternalNavigator
 import com.hedvig.android.navigation.common.HedvigNavKey
 import com.hedvig.android.navigation.common.TopLevelTab
-import com.hedvig.android.navigation.common.TopLevelTabRoot
 import com.hedvig.android.navigation.compose.BottomSheetSceneStrategy
 import com.hedvig.android.navigation.compose.HedvigDeepLinkMatcher
 import com.hedvig.android.navigation.compose.add
@@ -147,7 +146,8 @@ fun HedvigApp(
     demoManager = demoManager,
     paymentsNotificationBadgeService = paymentsNotificationBadgeService,
   )
-  TrackSavingsTabOpenedEffect(backstackController, hedvigAppState, eventTrackingClient)
+  val isSavingsTabShown by hedvigAppState.isSavingsTabShown.collectAsStateWithLifecycle()
+  TrackSavingsTabOpenedEffect(backstackController, { isSavingsTabShown }, eventTrackingClient)
   val darkTheme = hedvigAppState.darkTheme
   HedvigTheme(darkTheme = darkTheme) {
     SystemBarsEffect(appHost, darkTheme)
@@ -265,7 +265,7 @@ fun HedvigApp(
                           languageService = languageService,
                           hedvigBuildConstants = hedvigBuildConstants,
                           resetOnboardingSeenUseCase = resetOnboardingSeenUseCase,
-                          isSavingsTabShown = { hedvigAppState.isSavingsTabShown.value },
+                          isSavingsTabShown = { isSavingsTabShown },
                         )
                       },
                     ),
@@ -390,30 +390,25 @@ private fun TrackScreenViewEffect(
 }
 
 /**
- * Sends `savings_tab_opened` each time the member lands on the third tab's root, with the variant the app actually
- * showed rather than the one Unleash assigned, which is what the savings tab test compares.
+ * Sends `savings_tab_opened` when the member switches to the third tab, carrying the variant the app shows rather than
+ * the one Unleash assigned, which is what the savings tab test compares. Pages pushed inside the tab and leaving the
+ * app do not count as a new visit, while the variant switching under a member on the tab does, so the log always
+ * names the screen they are looking at.
  */
 @Composable
 private fun TrackSavingsTabOpenedEffect(
   backstackController: BackstackController,
-  hedvigAppState: HedvigAppState,
+  isSavingsTabShown: () -> Boolean,
   eventTrackingClient: EventTrackingClient,
 ) {
-  val lifecycleOwner = LocalLifecycleOwner.current
-  LaunchedEffect(backstackController, hedvigAppState, eventTrackingClient, lifecycleOwner) {
-    lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-      snapshotFlow { (backstackController.currentDestination as? TopLevelTabRoot)?.topLevelTab == TopLevelTab.Forever }
-        .distinctUntilChanged()
-        .filter { it }
-        .collect {
-          val variant = if (hedvigAppState.isSavingsTabShown.value) {
-            SavingsTabExperiment.SAVINGS
-          } else {
-            SavingsTabExperiment.FOREVER
-          }
-          eventTrackingClient.trackEvent("savings_tab_opened", mapOf("variant" to variant))
-        }
-    }
+  LaunchedEffect(backstackController, eventTrackingClient) {
+    snapshotFlow { (backstackController.currentTopLevel == TopLevelTab.Forever) to isSavingsTabShown() }
+      .distinctUntilChanged()
+      .filter { (isOnTab, _) -> isOnTab }
+      .collect { (_, isSavingsShown) ->
+        val variant = if (isSavingsShown) SavingsTabExperiment.SAVINGS else SavingsTabExperiment.FOREVER
+        eventTrackingClient.trackEvent("savings_tab_opened", mapOf("variant" to variant))
+      }
   }
 }
 
