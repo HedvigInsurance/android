@@ -4,6 +4,8 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
+import app.cash.turbine.test
 import com.hedvig.android.core.common.ApplicationScope
 import com.hedvig.android.experiments.Experiment
 import com.hedvig.android.logger.TestLogcatLoggingRule
@@ -97,4 +99,52 @@ class UnleashExperimentProviderTest {
     provider.activeExperiments()
     assertThat(currentTime - thirdStart).isEqualTo(3_000L)
   }
+  @Test
+  fun `variantOf emits null until the member's toggles arrive, then the variant`() = runTest {
+    val flags = FakeExperimentFlags(mutableMapOf("savings_tab_experiment" to "SAVINGS"))
+
+    provider(flags).variantOf("SAVINGS_TAB").test {
+      assertThat(awaitItem()).isNull()
+      flags.receiveMemberState()
+      assertThat(awaitItem()).isEqualTo("SAVINGS")
+    }
+  }
+
+  @Test
+  fun `variantOf emits again when the variant changes, and only then`() = runTest {
+    val flags = flagsWithSavingsVariant("FOREVER")
+
+    provider(flags).variantOf("SAVINGS_TAB").test {
+      assertThat(awaitItem()).isEqualTo("FOREVER")
+      flags.updates.emit(Unit)
+      expectNoEvents()
+      flags.variants["savings_tab_experiment"] = "SAVINGS"
+      flags.updates.emit(Unit)
+      assertThat(awaitItem()).isEqualTo("SAVINGS")
+    }
+  }
+
+  @Test
+  fun `variantOf ignores a variant that is not SCREAMING_SNAKE_CASE`() = runTest {
+    provider(flagsWithSavingsVariant("savings")).variantOf("SAVINGS_TAB").test {
+      assertThat(awaitItem()).isNull()
+    }
+  }
+
+  @Test
+  fun `variantOf is null for an experiment the app does not know`() = runTest {
+    provider(flagsWithSavingsVariant("SAVINGS")).variantOf("UNKNOWN_EXPERIMENT").test {
+      assertThat(awaitItem()).isNull()
+      awaitComplete()
+    }
+  }
+
+  @Test
+  fun `the savings tab group is sent with cross-sells`() = runTest {
+    assertThat(provider(flagsWithSavingsVariant("SAVINGS")).activeExperiments())
+      .containsExactly(Experiment("SAVINGS_TAB", "SAVINGS"))
+  }
+
+  private fun flagsWithSavingsVariant(variant: String?) =
+    FakeExperimentFlags(mutableMapOf("savings_tab_experiment" to variant)).apply { memberState.complete(Unit) }
 }

@@ -13,6 +13,8 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import kotlin.reflect.KClass
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Resolves every ViewModel from the desktop graph's maps. The graph holds both scopes, so one factory sees them all.
@@ -61,4 +63,6 @@ internal class NoActiveExperimentsProvider : ExperimentProvider {
     logcat(LogPriority.DEBUG) { "Experiments are off on desktop, reporting none" }
     return emptyList()
   }
+
+  override fun variantOf(experimentName: String): Flow<String?> = flowOf(null)
 }
