@@ -64,7 +64,14 @@ kotlin {
     }
     jvmTest.dependencies {
       implementation(libs.jetbrains.compose.ui.test)
+      implementation(libs.junit)
+      implementation(libs.ktor.client.mock)
       implementation(org.jetbrains.compose.ComposePlugin.DesktopDependencies.currentOs)
+      implementation(projects.apolloOctopusTest)
+      implementation(projects.featureFlagsTest)
+      implementation(projects.languageTest)
+      implementation(projects.loggingTest)
+      implementation(projects.moleculeTest)
     }
     androidMain.dependencies {
       implementation(libs.accompanist.permissions)
