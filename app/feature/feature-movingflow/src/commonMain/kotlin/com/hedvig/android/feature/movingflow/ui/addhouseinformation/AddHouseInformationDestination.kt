@@ -120,6 +120,7 @@ import hedvig.resources.app_info_submit_bug_go_back
 import hedvig.resources.general_cancel_button
 import hedvig.resources.general_save_button
 import hedvig.resources.insurance_details_change_address_button
+import hedvig.resources.open_chat
 import hedvig.resources.something_went_wrong
 import org.jetbrains.compose.resources.stringResource
 
@@ -129,6 +130,7 @@ internal fun AddHouseInformationDestination(
   navigateUp: () -> Unit,
   popBackstack: () -> Unit,
   exitFlow: () -> Unit,
+  goToChat: () -> Unit,
 ) {
   val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
   AddHouseInformationScreen(
@@ -136,6 +138,7 @@ internal fun AddHouseInformationDestination(
     navigateUp = navigateUp,
     popBackstack = popBackstack,
     exitFlow = exitFlow,
+    goToChat = goToChat,
     dismissSubmissionError = { viewModel.emit(DismissSubmissionError) },
     onSubmit = { viewModel.emit(Submit) },
   )
@@ -147,6 +150,7 @@ private fun AddHouseInformationScreen(
   navigateUp: () -> Unit,
   popBackstack: () -> Unit,
   exitFlow: () -> Unit,
+  goToChat: () -> Unit,
   dismissSubmissionError: () -> Unit,
   onSubmit: () -> Unit,
 ) {
@@ -172,7 +176,7 @@ private fun AddHouseInformationScreen(
             buttonText = stringResource(Res.string.app_info_submit_bug_go_back),
           )
 
-          is Content -> AddHouseInformationScreen(uiState, dismissSubmissionError, onSubmit)
+          is Content -> AddHouseInformationScreen(uiState, dismissSubmissionError, onSubmit, goToChat)
         }
       }
     }
@@ -184,6 +188,7 @@ private fun AddHouseInformationScreen(
   content: Content,
   dismissSubmissionError: () -> Unit,
   onSubmit: () -> Unit,
+  goToChat: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   if (content.submittingInfoFailure != null) {
@@ -193,8 +198,15 @@ private fun AddHouseInformationScreen(
         NetworkFailure -> stringResource(Res.string.GENERAL_ERROR_BODY)
         is UserError -> content.submittingInfoFailure.message
       },
-      buttonText = stringResource(Res.string.GENERAL_RETRY),
-      onButtonClick = dismissSubmissionError,
+      buttonText = when (content.submittingInfoFailure) {
+        NetworkFailure -> stringResource(Res.string.GENERAL_RETRY)
+        is UserError -> stringResource(Res.string.open_chat)
+      },
+      onButtonClick = {
+        val failure = content.submittingInfoFailure
+        dismissSubmissionError()
+        if (failure is UserError) goToChat()
+      },
       onDismiss = dismissSubmissionError,
     )
   }
@@ -553,6 +565,7 @@ private fun PreviewAddHouseInformationScreen() {
         navigateUp = {},
         popBackstack = {},
         exitFlow = {},
+        goToChat = {},
         dismissSubmissionError = {},
         onSubmit = {},
       )
@@ -570,6 +583,7 @@ private fun PreviewAddHouseInformationScreenFailure() {
         navigateUp = {},
         popBackstack = {},
         exitFlow = {},
+        goToChat = {},
         dismissSubmissionError = {},
         onSubmit = {},
       )
