@@ -15,6 +15,11 @@ import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.binding
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -68,16 +73,29 @@ internal class UnleashExperimentProvider(
     return currentExperiments()
   }
 
+  override fun variantOf(experimentName: String): Flow<String?> {
+    val definition = knownExperiments.firstOrNull { it.name == experimentName } ?: return flowOf(null)
+    return experimentFlags.updates
+      .onStart { emit(Unit) }
+      .map { validVariantOf(definition) }
+      .distinctUntilChanged()
+  }
+
   private fun currentExperiments(): List<Experiment> {
     return knownExperiments.mapNotNull { definition ->
-      val variant = experimentFlags.variantOf(definition.unleashFlag) ?: return@mapNotNull null
-      if (!variant.matches(SCREAMING_SNAKE_CASE)) {
-        // The backend expects this shape, and a mistyped variant in the Unleash admin must not reach it.
-        logcat(LogPriority.ERROR) { "Ignoring ${definition.name} variant '$variant': not SCREAMING_SNAKE_CASE" }
-        return@mapNotNull null
-      }
+      val variant = validVariantOf(definition) ?: return@mapNotNull null
       Experiment(name = definition.name, variant = variant)
     }
+  }
+
+  private fun validVariantOf(definition: ExperimentDefinition): String? {
+    val variant = experimentFlags.variantOf(definition.unleashFlag) ?: return null
+    if (!variant.matches(SCREAMING_SNAKE_CASE)) {
+      // The backend expects this shape, and a mistyped variant in the Unleash admin must not reach it.
+      logcat(LogPriority.ERROR) { "Ignoring ${definition.name} variant '$variant': not SCREAMING_SNAKE_CASE" }
+      return null
+    }
+    return variant
   }
 
   companion object {

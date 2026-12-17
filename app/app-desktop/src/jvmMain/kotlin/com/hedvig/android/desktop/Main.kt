@@ -117,6 +117,7 @@ private fun DesktopApp(
         windowSizeClass = calculateWindowSizeClass(),
         settingsDataStore = graph.settingsDataStore,
         featureManager = graph.featureManager,
+        experimentProvider = graph.experimentProvider,
         authTokenService = graph.authTokenService,
         demoManager = graph.demoManager,
         memberIdService = graph.memberIdService,

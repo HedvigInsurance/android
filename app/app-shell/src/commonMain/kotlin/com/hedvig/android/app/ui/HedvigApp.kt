@@ -67,6 +67,8 @@ import com.hedvig.android.design.system.hedvig.DemoModeLabel
 import com.hedvig.android.design.system.hedvig.Surface
 import com.hedvig.android.design.system.hedvig.motion.MotionDefaults
 import com.hedvig.android.design.system.hedvig.rememberGlobalSnackBarState
+import com.hedvig.android.experiments.ExperimentProvider
+import com.hedvig.android.experiments.SavingsTabExperiment
 import com.hedvig.android.feature.addon.purchase.navigation.AddonPurchaseKey
 import com.hedvig.android.feature.cross.sell.sheet.CrossSellSheet
 import com.hedvig.android.feature.home.home.navigation.HomeKey
@@ -80,6 +82,7 @@ import com.hedvig.android.logger.memberData
 import com.hedvig.android.logger.withoutUrlQueries
 import com.hedvig.android.navigation.activity.ExternalNavigator
 import com.hedvig.android.navigation.common.HedvigNavKey
+import com.hedvig.android.navigation.common.TopLevelTab
 import com.hedvig.android.navigation.compose.BottomSheetSceneStrategy
 import com.hedvig.android.navigation.compose.HedvigDeepLinkMatcher
 import com.hedvig.android.navigation.compose.add
@@ -91,6 +94,8 @@ import hedvig.resources.Res
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
@@ -109,6 +114,7 @@ fun HedvigApp(
   windowSizeClass: WindowSizeClass,
   settingsDataStore: SettingsDataStore,
   featureManager: FeatureManager,
+  experimentProvider: ExperimentProvider,
   authTokenService: AuthTokenService,
   demoManager: DemoManager,
   memberIdService: MemberIdService,
@@ -136,8 +142,12 @@ fun HedvigApp(
     windowSizeClass = windowSizeClass,
     settingsDataStore = settingsDataStore,
     featureManager = featureManager,
+    experimentProvider = experimentProvider,
+    demoManager = demoManager,
     paymentsNotificationBadgeService = paymentsNotificationBadgeService,
   )
+  val isSavingsTabShown by hedvigAppState.isSavingsTabShown.collectAsStateWithLifecycle()
+  TrackSavingsTabOpenedEffect(backstackController, { isSavingsTabShown }, eventTrackingClient)
   val darkTheme = hedvigAppState.darkTheme
   HedvigTheme(darkTheme = darkTheme) {
     SystemBarsEffect(appHost, darkTheme)
@@ -255,6 +265,7 @@ fun HedvigApp(
                           languageService = languageService,
                           hedvigBuildConstants = hedvigBuildConstants,
                           resetOnboardingSeenUseCase = resetOnboardingSeenUseCase,
+                          isSavingsTabShown = { isSavingsTabShown },
                         )
                       },
                     ),
@@ -375,6 +386,29 @@ private fun TrackScreenViewEffect(
           )
         }
     }
+  }
+}
+
+/**
+ * Sends `savings_tab_opened` when the member switches to the third tab, carrying the variant the app shows rather than
+ * the one Unleash assigned, which is what the savings tab test compares. Pages pushed inside the tab and leaving the
+ * app do not count as a new visit, while the variant switching under a member on the tab does, so the log always
+ * names the screen they are looking at.
+ */
+@Composable
+private fun TrackSavingsTabOpenedEffect(
+  backstackController: BackstackController,
+  isSavingsTabShown: () -> Boolean,
+  eventTrackingClient: EventTrackingClient,
+) {
+  LaunchedEffect(backstackController, eventTrackingClient) {
+    snapshotFlow { (backstackController.currentTopLevel == TopLevelTab.Forever) to isSavingsTabShown() }
+      .distinctUntilChanged()
+      .filter { (isOnTab, _) -> isOnTab }
+      .collect { (_, isSavingsShown) ->
+        val variant = if (isSavingsShown) SavingsTabExperiment.SAVINGS else SavingsTabExperiment.FOREVER
+        eventTrackingClient.trackEvent("savings_tab_opened", mapOf("variant" to variant))
+      }
   }
 }
 

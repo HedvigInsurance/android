@@ -1,0 +1,62 @@
+query SavingsTab {
+  currentMember {
+    bundleDiscount {
+      yearlySavings {
+        ...MoneyFragment
+      }
+      bundleDiscountCoversFullPeriod
+    }
+    referralInformation {
+      monthlyDiscountPerReferral {
+        ...MoneyFragment
+      }
+      referrals {
+        status
+        activeDiscount {
+          ...MoneyFragment
+        }
+      }
+      referredBy {
+        code
+        status
+        activeDiscount {
+          ...MoneyFragment
+        }
+      }
+    }
+    activeContracts {
+      currentAgreement {
+        activeFrom
+        productVariant {
+          typeOfContract
+        }
+        itemCost {
+          discounts {
+            campaignCode
+          }
+        }
+      }
+      discountsDetails {
+        ...SavingsDiscountsDetailsFragment
+      }
+    }
+    pendingContracts {
+      productVariant {
+        typeOfContract
+      }
+      discountsDetails {
+        ...SavingsDiscountsDetailsFragment
+      }
+    }
+  }
+}
+
+fragment SavingsDiscountsDetailsFragment on ContractDiscountDetails {
+  discountsInfo
+  discounts {
+    campaignCode
+    description
+    discountStatus
+    statusDescription
+  }
+}

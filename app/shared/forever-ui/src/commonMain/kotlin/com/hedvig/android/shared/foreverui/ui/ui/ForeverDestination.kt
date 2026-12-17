@@ -60,6 +60,7 @@ import com.hedvig.android.design.system.hedvig.Icon
 import com.hedvig.android.design.system.hedvig.IconButton
 import com.hedvig.android.design.system.hedvig.NotificationDefaults.NotificationPriority
 import com.hedvig.android.design.system.hedvig.Surface
+import com.hedvig.android.design.system.hedvig.TopAppBarWithBack
 import com.hedvig.android.design.system.hedvig.a11y.getDescription
 import com.hedvig.android.design.system.hedvig.api.HedvigBottomSheetState
 import com.hedvig.android.design.system.hedvig.icon.Copy
@@ -101,14 +102,19 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.rememberResourceEnvironment
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * [navigateUp] is set when Forever is shown as a page under the Spara tab: it then gets a back arrow and no pie chart,
+ * since the savings overview lives on Spara.
+ */
 @Composable
-fun ForeverDestination(viewModel: ForeverViewModel, openUrl: (String) -> Unit) {
+fun ForeverDestination(viewModel: ForeverViewModel, openUrl: (String) -> Unit, navigateUp: (() -> Unit)? = null) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val shareText = rememberShareHandler()
   val coroutineScope = rememberCoroutineScope()
   val resourceEnvironment = rememberResourceEnvironment()
   ForeverScreen(
     uiState = uiState,
+    navigateUp = navigateUp,
     reload = { viewModel.emit(ForeverEvent.RetryLoadReferralData) },
     openUrl = openUrl,
     onSubmitCode = { viewModel.emit(ForeverEvent.SubmitNewReferralCode(it)) },
@@ -133,6 +139,7 @@ fun ForeverDestination(viewModel: ForeverViewModel, openUrl: (String) -> Unit) {
 @Composable
 private fun ForeverScreen(
   uiState: ForeverUiState,
+  navigateUp: (() -> Unit)?,
   reload: () -> Unit,
   openUrl: (String) -> Unit,
   onSubmitCode: (String) -> Unit,
@@ -163,19 +170,25 @@ private fun ForeverScreen(
     ) { uiStateAnimated ->
       when (uiStateAnimated) {
         ForeverUiState.Error -> {
-          HedvigErrorSection(
-            onButtonClick = reload,
-            modifier = Modifier.fillMaxSize(),
-          )
+          Column(Modifier.fillMaxSize()) {
+            if (navigateUp != null) {
+              TopAppBarWithBack(onClick = navigateUp, title = stringResource(Res.string.TAB_REFERRALS_TITLE))
+            }
+            HedvigErrorSection(
+              onButtonClick = reload,
+              modifier = Modifier.weight(1f),
+            )
+          }
         }
 
         Loading -> {
-          LoadingForeverContent()
+          LoadingForeverContent(navigateUp)
         }
 
         is Success -> {
           ForeverContent(
             uiState = uiStateAnimated,
+            navigateUp = navigateUp,
             pullRefreshState = pullRefreshState,
             openUrl = openUrl,
             onShareCodeClick = onShareCodeClick,
@@ -190,13 +203,18 @@ private fun ForeverScreen(
 }
 
 @Composable
-internal fun LoadingForeverContent() {
+internal fun LoadingForeverContent(navigateUp: (() -> Unit)? = null) {
   Column(
     Modifier
       .fillMaxSize()
       .verticalScroll(rememberScrollState())
       .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
   ) {
+    if (navigateUp != null) {
+      TopAppBarWithBack(onClick = navigateUp, title = stringResource(Res.string.TAB_REFERRALS_TITLE))
+      Spacer(Modifier.weight(1f))
+      return@Column
+    }
     Spacer(Modifier.windowInsetsTopHeight(WindowInsets.safeDrawing))
     Row(
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -247,6 +265,7 @@ internal fun LoadingForeverContent() {
 @Composable
 internal fun ForeverContent(
   uiState: Success,
+  navigateUp: (() -> Unit)?,
   pullRefreshState: PullRefreshState,
   openUrl: (String) -> Unit,
   onShareCodeClick: (code: String, incentive: UiMoney) -> Unit,
@@ -276,6 +295,7 @@ internal fun ForeverContent(
   Box(Modifier.fillMaxSize()) {
     ForeverScrollableContent(
       uiState = uiState,
+      navigateUp = navigateUp,
       pullRefreshState = pullRefreshState,
       referralExplanationBottomSheetState = referralExplanationBottomSheetState,
       referralCodeBottomSheetState = referralCodeBottomSheetState,
@@ -305,6 +325,7 @@ internal fun ForeverContent(
 @Composable
 private fun ForeverScrollableContent(
   uiState: Success,
+  navigateUp: (() -> Unit)?,
   pullRefreshState: PullRefreshState,
   referralExplanationBottomSheetState: HedvigBottomSheetState<UiMoney>,
   referralCodeBottomSheetState: HedvigBottomSheetState<String>,
@@ -318,32 +339,36 @@ private fun ForeverScrollableContent(
       .verticalScroll(rememberScrollState())
       .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
   ) {
-    Spacer(Modifier.windowInsetsTopHeight(WindowInsets.safeDrawing))
-    Row(
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically,
-      modifier = Modifier
-        .height(64.dp)
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp)
-        .semantics(mergeDescendants = true) {
-          heading()
-        },
-    ) {
-      HedvigText(
-        text = stringResource(Res.string.TAB_REFERRALS_TITLE),
-        style = HedvigTheme.typography.headlineSmall,
-      )
-      if (uiState.foreverData?.incentive != null) {
-        IconButton(
-          onClick = { referralExplanationBottomSheetState.show(uiState.foreverData.incentive) },
-          modifier = Modifier.size(40.dp),
-        ) {
-          Icon(
-            imageVector = HedvigIcons.InfoOutline,
-            contentDescription = stringResource(Res.string.REFERRALS_INFO_BUTTON_CONTENT_DESCRIPTION),
-            modifier = Modifier.size(24.dp),
-          )
+    if (navigateUp != null) {
+      TopAppBarWithBack(onClick = navigateUp, title = stringResource(Res.string.TAB_REFERRALS_TITLE))
+    } else {
+      Spacer(Modifier.windowInsetsTopHeight(WindowInsets.safeDrawing))
+      Row(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+          .height(64.dp)
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp)
+          .semantics(mergeDescendants = true) {
+            heading()
+          },
+      ) {
+        HedvigText(
+          text = stringResource(Res.string.TAB_REFERRALS_TITLE),
+          style = HedvigTheme.typography.headlineSmall,
+        )
+        if (uiState.foreverData?.incentive != null) {
+          IconButton(
+            onClick = { referralExplanationBottomSheetState.show(uiState.foreverData.incentive) },
+            modifier = Modifier.size(40.dp),
+          ) {
+            Icon(
+              imageVector = HedvigIcons.InfoOutline,
+              contentDescription = stringResource(Res.string.REFERRALS_INFO_BUTTON_CONTENT_DESCRIPTION),
+              modifier = Modifier.size(24.dp),
+            )
+          }
         }
       }
     }
@@ -368,16 +393,18 @@ private fun ForeverScrollableContent(
           },
       )
     }
-    Spacer(Modifier.height(16.dp))
-    DiscountPieChart(
-      totalPrice = uiState.foreverData?.currentGrossCost?.amount?.toFloat() ?: 0f,
-      totalExistingDiscount = uiState.foreverData?.currentDiscount?.amount?.toFloat() ?: 0f,
-      incentive = uiState.foreverData?.incentive?.amount?.toFloat() ?: 0f,
-      modifier = Modifier
-        .padding(horizontal = 16.dp)
-        .fillMaxWidth()
-        .wrapContentWidth(Alignment.CenterHorizontally),
-    )
+    if (navigateUp == null) {
+      Spacer(Modifier.height(16.dp))
+      DiscountPieChart(
+        totalPrice = uiState.foreverData?.currentGrossCost?.amount?.toFloat() ?: 0f,
+        totalExistingDiscount = uiState.foreverData?.currentDiscount?.amount?.toFloat() ?: 0f,
+        incentive = uiState.foreverData?.incentive?.amount?.toFloat() ?: 0f,
+        modifier = Modifier
+          .padding(horizontal = 16.dp)
+          .fillMaxWidth()
+          .wrapContentWidth(Alignment.CenterHorizontally),
+      )
+    }
     Spacer(Modifier.height(24.dp))
     val noReferrals = uiState.foreverData?.referrals?.isEmpty() == true &&
       uiState.foreverData.referredBy == null
@@ -511,6 +538,7 @@ private fun PreviewForeverContent(
     Surface(color = HedvigTheme.colorScheme.backgroundPrimary) {
       ForeverScreen(
         foreverUiState,
+        navigateUp = null,
         onShareCodeClick = { _, _ -> },
         reload = {},
         openUrl = {},

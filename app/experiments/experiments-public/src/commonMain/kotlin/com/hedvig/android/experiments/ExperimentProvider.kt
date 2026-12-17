@@ -1,5 +1,7 @@
 package com.hedvig.android.experiments
 
+import kotlinx.coroutines.flow.Flow
+
 /**
  * An A/B test the member is bucketed into, in the shape the backend's `experiments` inputs take: both values in
  * SCREAMING_SNAKE_CASE.
@@ -17,4 +19,11 @@ interface ExperimentProvider {
    * never blocked. Empty when the member is in no experiment.
    */
   suspend fun activeExperiments(): List<Experiment>
+
+  /**
+   * The current member's variant of the experiment called [experimentName], for screens that look different per
+   * group. Emits null while the member is in no group of it or their own flag values aren't in hand yet, and emits
+   * again whenever the answer changes, so a screen showing the default first may switch once the group is known.
+   */
+  fun variantOf(experimentName: String): Flow<String?>
 }

@@ -23,7 +23,7 @@ import org.jetbrains.compose.resources.stringResource
  * messages it takes no space at all.
  */
 @Composable
-internal fun ForeverCampaignMessageCards(
+fun ForeverCampaignMessageCards(
   messages: List<ForeverCampaignMessage>,
   openUrl: (String) -> Unit,
   modifier: Modifier = Modifier,

@@ -10,6 +10,7 @@ enum class CrossSellUserFlow(val analyticsValue: String) {
   SMART_X_SELL("smart_x_sell"),
   ONBOARDING("onboarding"),
   IN_CHAT_X_SELL("in_chat_x_sell"),
+  SAVINGS("savings"),
 }
 
 /** Fires `cross_sell_shown` when a cross-sell offer has been on screen, once per offer per visit to its surface. */

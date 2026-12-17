@@ -22,6 +22,7 @@ import com.hedvig.android.core.common.di.DesktopDataDirectory
 import com.hedvig.android.core.demomode.DemoManager
 import com.hedvig.android.core.tracking.EventTrackingClient
 import com.hedvig.android.data.settings.datastore.SettingsDataStore
+import com.hedvig.android.experiments.ExperimentProvider
 import com.hedvig.android.feature.onboarding.data.ResetOnboardingSeenUseCase
 import com.hedvig.android.feature.onboarding.gate.OnboardingGate
 import com.hedvig.android.featureflags.FeatureManager
@@ -52,6 +53,8 @@ internal interface DesktopGraph : ViewModelGraph {
   val settingsDataStore: SettingsDataStore
 
   val featureManager: FeatureManager
+
+  val experimentProvider: ExperimentProvider
 
   val authTokenService: AuthTokenService
 

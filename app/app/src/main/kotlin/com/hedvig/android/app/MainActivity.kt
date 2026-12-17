@@ -56,6 +56,7 @@ import com.hedvig.android.core.rive.RiveInitializer
 import com.hedvig.android.core.tracking.EventTrackingClient
 import com.hedvig.android.data.settings.datastore.SettingsDataStore
 import com.hedvig.android.design.system.hedvig.datepicker.LocalAppLocale
+import com.hedvig.android.experiments.ExperimentProvider
 import com.hedvig.android.feature.connect.payment.trustly.ui.TrustlyCheckoutDiagnostics
 import com.hedvig.android.feature.onboarding.data.ResetOnboardingSeenUseCase
 import com.hedvig.android.featureflags.FeatureManager
@@ -86,6 +87,9 @@ class MainActivity : AppCompatActivity() {
 
   @Inject
   private lateinit var featureManager: FeatureManager
+
+  @Inject
+  private lateinit var experimentProvider: ExperimentProvider
 
   @Inject
   private lateinit var hedvigBuildConstants: HedvigBuildConstants
@@ -300,6 +304,7 @@ class MainActivity : AppCompatActivity() {
           windowSizeClass = windowSizeClass,
           settingsDataStore = settingsDataStore,
           featureManager = featureManager,
+          experimentProvider = experimentProvider,
           authTokenService = authTokenService,
           demoManager = demoManager,
           memberIdService = memberIdService,

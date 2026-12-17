@@ -11,7 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import com.hedvig.android.app.navigation.BackstackController
+import com.hedvig.android.core.demomode.DemoManager
 import com.hedvig.android.data.settings.datastore.SettingsDataStore
+import com.hedvig.android.experiments.ExperimentProvider
+import com.hedvig.android.experiments.SavingsTabExperiment
 import com.hedvig.android.featureflags.FeatureManager
 import com.hedvig.android.featureflags.flags.Feature
 import com.hedvig.android.navigation.common.CrossSellEligibleDestination
@@ -36,6 +39,8 @@ internal fun rememberHedvigAppState(
   windowSizeClass: WindowSizeClass,
   settingsDataStore: SettingsDataStore,
   featureManager: FeatureManager,
+  experimentProvider: ExperimentProvider,
+  demoManager: DemoManager,
   paymentsNotificationBadgeService: PaymentsNotificationBadgeService,
   coroutineScope: CoroutineScope = rememberCoroutineScope(),
 ): HedvigAppState {
@@ -45,6 +50,8 @@ internal fun rememberHedvigAppState(
     coroutineScope,
     settingsDataStore,
     featureManager,
+    experimentProvider,
+    demoManager,
     paymentsNotificationBadgeService,
   ) {
     HedvigAppState(
@@ -53,6 +60,8 @@ internal fun rememberHedvigAppState(
       coroutineScope = coroutineScope,
       settingsDataStore = settingsDataStore,
       featureManager = featureManager,
+      experimentProvider = experimentProvider,
+      demoManager = demoManager,
       paymentsNotificationBadgeService = paymentsNotificationBadgeService,
     )
   }
@@ -70,6 +79,8 @@ internal class HedvigAppState(
   coroutineScope: CoroutineScope,
   private val settingsDataStore: SettingsDataStore,
   featureManager: FeatureManager,
+  experimentProvider: ExperimentProvider,
+  demoManager: DemoManager,
   private val paymentsNotificationBadgeService: PaymentsNotificationBadgeService,
 ) {
   /**
@@ -77,6 +88,21 @@ internal class HedvigAppState(
    */
   val mustForceUpdate: StateFlow<Boolean> = featureManager
     .isFeatureEnabled(Feature.UPDATE_NECESSARY)
+    .stateIn(
+      coroutineScope,
+      SharingStarted.WhileSubscribed(5_000),
+      false,
+    )
+
+  /**
+   * Whether the third tab is the Spara tab instead of today's Forever tab. False until the member's group is known,
+   * so a member in the Spara group can see the label and screen switch once, the first time it arrives. Demo mode
+   * always shows the Forever tab, as Spara has no demo data.
+   */
+  val isSavingsTabShown: StateFlow<Boolean> = combine(
+    SavingsTabExperiment.isSavingsTabShown(experimentProvider),
+    demoManager.isDemoMode(),
+  ) { isShown, isDemoMode -> isShown && !isDemoMode }
     .stateIn(
       coroutineScope,
       SharingStarted.WhileSubscribed(5_000),

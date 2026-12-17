@@ -1,5 +1,7 @@
 package com.hedvig.android.experiments.unleash
 
+import com.hedvig.android.experiments.SavingsTabExperiment
+
 /**
  * An experiment whose groups are assigned by an Unleash flag with variants.
  *
@@ -16,4 +18,6 @@ internal data class ExperimentDefinition(
 internal val knownExperiments: List<ExperimentDefinition> = listOf(
   // Variants DISCOUNT_50 (today's behaviour) and NO_DISCOUNT. The backend withholds the discount for NO_DISCOUNT.
   ExperimentDefinition(name = "ACCIDENT_DISCOUNT", unleashFlag = "accident_discount_experiment"),
+  // Variants FOREVER (today's tab) and SAVINGS. The app shows the Spara tab for SAVINGS, see SavingsTabExperiment.
+  ExperimentDefinition(name = SavingsTabExperiment.NAME, unleashFlag = "savings_tab_experiment"),
 )
