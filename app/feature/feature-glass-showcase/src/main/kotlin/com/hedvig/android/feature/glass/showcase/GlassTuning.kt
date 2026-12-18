@@ -23,6 +23,12 @@ internal class GlassTuning {
   var glassDepth by mutableFloatStateOf(DEFAULT_GLASS_DEPTH)
   var edgeHeight by mutableFloatStateOf(DEFAULT_EDGE_HEIGHT)
   var washAlpha by mutableFloatStateOf(DEFAULT_WASH_ALPHA)
+
+  /**
+   * The scroll edges' wash where nothing blurs. It alone keeps the header and input legible: even a few percent
+   * of transparency lets the text behind show as a readable ghost.
+   */
+  var fallbackWashAlpha by mutableFloatStateOf(DEFAULT_FALLBACK_WASH_ALPHA)
   var hazePreset by mutableStateOf(HazePreset.Thin)
   var background by mutableStateOf(ShowcaseBackground.AiGradient)
 
@@ -41,6 +47,7 @@ internal class GlassTuning {
     glassDepth = DEFAULT_GLASS_DEPTH
     edgeHeight = DEFAULT_EDGE_HEIGHT
     washAlpha = DEFAULT_WASH_ALPHA
+    fallbackWashAlpha = DEFAULT_FALLBACK_WASH_ALPHA
     hazePreset = HazePreset.Thin
   }
 
@@ -57,6 +64,7 @@ internal class GlassTuning {
     appendLine("glassDepth = ${glassDepth.format()}")
     appendLine("edgeHeight = ${edgeHeight.format()}dp")
     appendLine("washAlpha = ${washAlpha.format()}")
+    appendLine("fallbackWashAlpha = ${fallbackWashAlpha.format()}")
     append("hazePreset = ${hazePreset.label}")
   }
 
@@ -74,6 +82,7 @@ internal class GlassTuning {
     const val DEFAULT_GLASS_DEPTH = 0.65f
     const val DEFAULT_EDGE_HEIGHT = 130f
     const val DEFAULT_WASH_ALPHA = 0.85f
+    const val DEFAULT_FALLBACK_WASH_ALPHA = 1f
   }
 }
 

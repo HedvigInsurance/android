@@ -91,6 +91,7 @@ internal fun TuningPanel(
         TuningSlider("Tint alpha", tuning.tintAlpha, 0f..1f) { tuning.tintAlpha = it }
         TuningSlider("Edge height", tuning.edgeHeight, 40f..240f, "dp") { tuning.edgeHeight = it }
         TuningSlider("Wash alpha", tuning.washAlpha, 0f..1f) { tuning.washAlpha = it }
+        TuningSlider("Wash alpha without blur", tuning.fallbackWashAlpha, 0f..1f) { tuning.fallbackWashAlpha = it }
         Section("4 · Haze blur preset")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
           for (preset in HazePreset.entries) {

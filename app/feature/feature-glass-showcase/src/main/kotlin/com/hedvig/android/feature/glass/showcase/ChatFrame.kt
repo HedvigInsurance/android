@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -156,7 +157,7 @@ private fun Header(
         Modifier
           .fillMaxWidth()
           .height(topInset + tuning.edgeHeight.dp)
-          .topScrollEdge(variant),
+          .topScrollEdge(variant, solidHeight = topInset + HeaderHeight),
       )
     } else {
       Box(
@@ -198,14 +199,13 @@ private fun Header(
 
 @Composable
 private fun BottomChrome(variant: GlassVariant, bottomInset: Dp, modifier: Modifier = Modifier) {
-  Box(modifier.fillMaxWidth()) {
+  Box(modifier.fillMaxWidth().heightIn(min = BottomChromeHeight + bottomInset)) {
     Box(
       Modifier
-        .fillMaxWidth()
-        .height(BottomChromeHeight + bottomInset)
+        .matchParentSize()
         .then(
           if (variant.scrollsUnderChrome) {
-            Modifier.bottomScrollEdge()
+            Modifier.bottomScrollEdge(variant, fadeHeight = 20.dp)
           } else {
             Modifier
               .background(HedvigTheme.colorScheme.backgroundPrimary)

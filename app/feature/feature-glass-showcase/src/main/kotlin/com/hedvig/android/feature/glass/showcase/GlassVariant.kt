@@ -22,7 +22,8 @@ internal enum class GlassVariant(
   ),
   LiquidGlassToday(
     title = "3 · liquidGlass()",
-    description = "Our design-system modifier: fill, rim shading and highlight. Does not sample what is behind.",
+    description = "Our design-system modifier on the controls: fill, rim and highlight, sampling nothing behind. " +
+      "The scroll edges blur where the device can.",
     fullFromApi = 24,
   ),
   HazeMaterial(
@@ -47,9 +48,13 @@ internal enum class GlassVariant(
   ),
   ;
 
-  /** Whether the frame's content has to be captured as a Haze source. */
+  /** Whether the variant blurs what is behind it, so it draws the tinted fallback on devices without blur. */
+  val needsBlur: Boolean
+    get() = fullFromApi >= 31
+
+  /** Whether the scroll edges blur, which captures the frame's content as a Haze source. */
   val usesHaze: Boolean
-    get() = this == HazeMaterial || this == HazeHybrid || this == HazeGlass || this == KyantLens
+    get() = this != Opaque && this != TintOnly
 
   /** Whether the top scroll edge is drawn translucent, so content scrolls under the header. */
   val scrollsUnderChrome: Boolean
