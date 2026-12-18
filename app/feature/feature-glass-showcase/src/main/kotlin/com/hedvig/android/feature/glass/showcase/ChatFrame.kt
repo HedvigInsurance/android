@@ -55,6 +55,9 @@ import dev.chrisbanes.haze.rememberHazeState
 private val HeaderHeight = 76.dp
 private val BottomChromeHeight = 152.dp
 
+/** Member and specialist bubbles: rounder than a card, but not a pill, since bubbles often run several lines. */
+private val ChatBubbleShape = RoundedCornerShape(24.dp)
+
 /**
  * Wraps [content] in the Hedvig theme, and also tells the platform configuration it is in dark mode, since
  * Haze's glass reads the system appearance from it.
@@ -369,8 +372,8 @@ private fun MemberMessage(text: String, meta: String) {
       style = HedvigTheme.typography.bodySmall,
       modifier = Modifier
         .widthIn(max = 280.dp)
-        .background(HedvigTheme.colorScheme.surfacePrimary, RoundedCornerShape(percent = 50))
-        .padding(horizontal = 14.dp, vertical = 8.dp),
+        .background(HedvigTheme.colorScheme.surfacePrimary, ChatBubbleShape)
+        .padding(horizontal = 16.dp, vertical = 12.dp),
     )
     Spacer(Modifier.height(6.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -418,8 +421,8 @@ private fun SpecialistMessage(text: String, meta: String) {
       style = HedvigTheme.typography.bodySmall,
       modifier = Modifier
         .widthIn(max = 300.dp)
-        .background(HedvigTheme.colorScheme.backgroundPrimary, RoundedCornerShape(20.dp))
-        .border(1.dp, HedvigTheme.colorScheme.borderPrimary, RoundedCornerShape(20.dp))
+        .background(HedvigTheme.colorScheme.backgroundPrimary, ChatBubbleShape)
+        .border(1.dp, HedvigTheme.colorScheme.borderPrimary, ChatBubbleShape)
         .padding(horizontal = 16.dp, vertical = 12.dp),
     )
     Meta(meta)
