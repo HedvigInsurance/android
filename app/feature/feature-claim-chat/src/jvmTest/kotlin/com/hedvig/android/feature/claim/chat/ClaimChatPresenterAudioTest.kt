@@ -62,7 +62,7 @@ internal class ClaimChatPresenterAudioTest {
   }
 
   @Test
-  fun `a sent free text answer moves on and clears the recorder`() = fixture.runPresenterTest {
+  fun `a sent free text moves on and clears the recorder`() = fixture.runPresenterTest {
     startWith(fixture, step("describe", audioContent(freeTextMinLength = 3)))
     send(ClaimChatEvent.AudioRecording.SwitchToFreeText(describe))
     send(ClaimChatEvent.UpdateFreeText("It broke"))
