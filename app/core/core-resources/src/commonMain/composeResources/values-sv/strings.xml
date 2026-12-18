@@ -412,6 +412,11 @@
   <string name="DURATION_TITLE">Giltighetstid</string>
   <string name="EDIT_COOWNER_SUBTITLE">Ändra delägare för fritidshus</string>
   <string name="EDIT_COOWNER_TITLE">Ändra delägare</string>
+  <string name="EMAIL_FIELD_ERROR_LABEL">Fel i e-postadressen</string>
+  <string name="EMAIL_FIELD_SUGGESTION_LABEL">Menade du {{suggestedEmail}}? Byt till den adressen</string>
+  <string name="EMAIL_FIELD_WARNING_LABEL">Kontrollera e-postadressen</string>
+  <string name="EMAIL_VALIDATION_INVALID">Fyll i en giltig e-postadress</string>
+  <string name="EMAIL_VALIDATION_SUGGESTION"><![CDATA[Menade du <suggestion>{{email}}</suggestion>?]]></string>
   <string name="EMBARK_ADDRESS_AUTOCOMPLETE_ADDRESS">Adress</string>
   <string name="EMBARK_ADDRESS_AUTOCOMPLETE_NO_ADDRESS">Jag hittar inte min adress</string>
   <string name="EMBARK_RECORD_AGAIN">Spela in igen</string>
@@ -1175,6 +1180,8 @@
   <string name="TERMINATION_SURVEY_MOVING_BUTTON">Ändra din adress</string>
   <string name="TERMINATION_SURVEY_MOVING_SUGGESTION">Ska du flytta och vill behålla din hemförsäkring hos Hedvig? Följ då länken för att uppdatera din adress.</string>
   <string name="TERMINATION_SURVEY_SUBTITLE">Varför vill du säga upp försäkringen?</string>
+  <string name="TEXT_FIELD_ERROR_ICON_LABEL">Fel</string>
+  <string name="TEXT_FIELD_WARNING_ICON_LABEL">Varning</string>
   <string name="TIER_COMPARISON_SUBTITLE">Hitta den nivå som passar dina behov</string>
   <string name="TIER_COMPARISON_TITLE">Jämför skyddsnivåer</string>
   <string name="TIER_FLOW_ADDON_LABEL">Utökat reseskydd</string>
