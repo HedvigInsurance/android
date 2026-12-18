@@ -413,6 +413,11 @@
   <string name="DURATION_TITLE">Duration</string>
   <string name="EDIT_COOWNER_SUBTITLE">Edit co-owners for your vacation home</string>
   <string name="EDIT_COOWNER_TITLE">Edit co-owners</string>
+  <string name="EMAIL_FIELD_ERROR_LABEL">Error in email address</string>
+  <string name="EMAIL_FIELD_SUGGESTION_LABEL">Did you mean {{suggestedEmail}}? Change to this address</string>
+  <string name="EMAIL_FIELD_WARNING_LABEL">Check email address</string>
+  <string name="EMAIL_VALIDATION_INVALID">Enter a valid email address</string>
+  <string name="EMAIL_VALIDATION_SUGGESTION"><![CDATA[Did you mean <suggestion>{{email}}</suggestion>?]]></string>
   <string name="EMBARK_ADDRESS_AUTOCOMPLETE_ADDRESS">Address</string>
   <string name="EMBARK_ADDRESS_AUTOCOMPLETE_NO_ADDRESS">I can’t find my address</string>
   <string name="EMBARK_RECORD_AGAIN">Record again</string>
@@ -1176,6 +1181,8 @@
   <string name="TERMINATION_SURVEY_MOVING_BUTTON">Update your address</string>
   <string name="TERMINATION_SURVEY_MOVING_SUGGESTION">Are you moving and want to keep your home insurance with Hedvig? Follow the link to update your address.</string>
   <string name="TERMINATION_SURVEY_SUBTITLE">Why do you want to cancel your insurance?</string>
+  <string name="TEXT_FIELD_ERROR_ICON_LABEL">Error</string>
+  <string name="TEXT_FIELD_WARNING_ICON_LABEL">Warning</string>
   <string name="TIER_COMPARISON_SUBTITLE">Find the best plan available for you</string>
   <string name="TIER_COMPARISON_TITLE">Compare coverage levels</string>
   <string name="TIER_FLOW_ADDON_LABEL">Extended travel coverage</string>
