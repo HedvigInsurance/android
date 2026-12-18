@@ -3,7 +3,7 @@ package com.hedvig.android.feature.home.home.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,21 +49,26 @@ private val toolbarGlyphSize = 24.dp
  * centered [toolbarGlyphSize] glyph.
  */
 @Composable
-private fun ToolbarIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, glyph: @Composable () -> Unit) {
+private fun ToolbarIconButton(
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  onLongClick: (() -> Unit)? = null,
+  glyph: @Composable () -> Unit,
+) {
   Box(
     contentAlignment = Alignment.Center,
     modifier = modifier
       .size(toolbarButtonSize)
       .liquidGlass(CircleShape)
       .clip(CircleShape)
-      .clickable(role = Role.Button, onClick = onClick),
+      .combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick),
     content = { glyph() },
   )
 }
 
 @Composable
-fun ToolbarChatIcon(onClick: () -> Unit, modifier: Modifier = Modifier) {
-  ToolbarIconButton(onClick = onClick, modifier = modifier) {
+fun ToolbarChatIcon(onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
+  ToolbarIconButton(onClick = onClick, modifier = modifier, onLongClick = onLongClick) {
     Icon(
       imageVector = HedvigIcons.ChatNoCircle,
       contentDescription = stringResource(Res.string.DASHBOARD_OPEN_CHAT),

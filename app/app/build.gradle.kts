@@ -108,6 +108,7 @@ android {
 
 dependencies {
   "stagingImplementation".invoke(libs.chucker)
+  "stagingImplementation".invoke(projects.featureGlassShowcase)
   "stagingImplementation".invoke(projects.featureImpersonation)
 
   implementation(platform(libs.firebase.bom))
@@ -273,6 +274,7 @@ dependencies {
 
   debugImplementation(libs.androidx.compose.uiTooling)
   debugImplementation(libs.chucker)
+  debugImplementation(projects.featureGlassShowcase)
   debugImplementation(projects.featureImpersonation)
 
   debugRuntimeOnly(libs.androidx.compose.uiTestManifest)

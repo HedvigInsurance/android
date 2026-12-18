@@ -68,6 +68,16 @@ internal class ExternalNavigatorImpl(
       activity.withAppLanguage(languageService.getLanguage()).getString(R.string.login_bottom_sheet_view_code),
     )
   }
+
+  override fun openGlassShowcase() {
+    // Named by string: the activity's module is only on the debug and staging classpaths.
+    val intent = Intent().setClassName(activity, "com.hedvig.android.feature.glass.showcase.GlassShowcaseActivity")
+    if (activity.packageManager.resolveActivity(intent, 0) == null) {
+      logcat(LogPriority.WARN) { "The glass showcase is not part of this build" }
+      return
+    }
+    activity.startActivity(intent)
+  }
 }
 
 private fun Context.tryOpenPlayStore(language: Language) {

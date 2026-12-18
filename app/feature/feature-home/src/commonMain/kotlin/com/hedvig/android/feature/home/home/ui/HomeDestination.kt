@@ -281,6 +281,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun HomeDestination(
   viewModel: HomeViewModel,
   onNavigateToInbox: () -> Unit,
+  onChatIconLongClick: (() -> Unit)?,
   onNavigateToNewConversation: () -> Unit,
   navigateToClaimChat: (resumeClaim: Boolean) -> Unit,
   onClaimDetailCardClicked: (claimId: String) -> Unit,
@@ -309,6 +310,7 @@ internal fun HomeDestination(
     notificationPermissionState = notificationPermissionState,
     reload = { viewModel.emit(RefreshData) },
     onNavigateToInbox = onNavigateToInbox,
+    onChatIconLongClick = onChatIconLongClick,
     onNavigateToNewConversation = onNavigateToNewConversation,
     navigateToClaimChat = navigateToClaimChat,
     onClaimDetailCardClicked = onClaimDetailCardClicked,
@@ -355,6 +357,7 @@ private fun HomeScreen(
   reload: () -> Unit,
   onNavigateToInbox: () -> Unit,
   onNavigateToNewConversation: () -> Unit,
+  onChatIconLongClick: (() -> Unit)? = null,
   navigateToClaimChat: (resumeClaim: Boolean) -> Unit,
   onClaimDetailCardClicked: (claimId: String) -> Unit,
   navigateToConnectPayment: () -> Unit,
@@ -530,6 +533,7 @@ private fun HomeScreen(
             imageLoader = imageLoader,
             navigateToAddonPurchaseFlow = navigateToAddonPurchaseFlow,
             onChatIconClick = onNavigateToInbox,
+            onChatIconLongClick = onChatIconLongClick,
             onCrossSellsIconClick = { crossSells ->
               crossSellBottomSheetState.show(
                 crossSells,
@@ -556,6 +560,7 @@ private fun HomeScreen(
 private fun HomeScreenTopBar(
   uiState: HomeUiState,
   onChatIconClick: () -> Unit,
+  onChatIconLongClick: (() -> Unit)?,
   onCrossSellsIconClick: (crossSells: CrossSellSheetData) -> Unit,
   navigateToFirstVet: (sections: List<FirstVetSection>) -> Unit,
   setEpochDayWhenLastToolTipShown: (Long) -> Unit,
@@ -575,6 +580,7 @@ private fun HomeScreenTopBar(
             ChatAction -> {
               ToolbarChatIcon(
                 onClick = onChatIconClick,
+                onLongClick = onChatIconLongClick,
                 modifier = Modifier.notificationCircle(uiState.hasUnseenChatMessages),
               )
             }
@@ -711,6 +717,7 @@ private fun HomeScreenSuccess(
   imageLoader: ImageLoader,
   navigateToAddonPurchaseFlow: (List<String>, AddonBannerSource) -> Unit,
   onChatIconClick: () -> Unit,
+  onChatIconLongClick: (() -> Unit)?,
   onCrossSellsIconClick: (crossSells: CrossSellSheetData) -> Unit,
   navigateToFirstVet: (sections: List<FirstVetSection>) -> Unit,
   navigateToYearInReview: () -> Unit,
@@ -1133,6 +1140,7 @@ private fun HomeScreenSuccess(
     HomeScreenTopBar(
       uiState = uiState,
       onChatIconClick = onChatIconClick,
+      onChatIconLongClick = onChatIconLongClick,
       onCrossSellsIconClick = onCrossSellsIconClick,
       navigateToFirstVet = navigateToFirstVet,
       setEpochDayWhenLastToolTipShown = setEpochDayWhenLastToolTipShown,

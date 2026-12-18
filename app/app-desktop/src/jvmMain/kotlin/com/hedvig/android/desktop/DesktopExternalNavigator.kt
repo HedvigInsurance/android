@@ -36,4 +36,8 @@ internal class DesktopExternalNavigator(
       showNotice("Could not open the email app on this computer.")
     }
   }
+
+  override fun openGlassShowcase() {
+    showNotice("The glass showcase is only in the debug and staging Android builds.")
+  }
 }

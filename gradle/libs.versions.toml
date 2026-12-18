@@ -61,6 +61,7 @@ androidx-test = "1.7.0"
 androidx-testRunners = "1.7.0"
 androidx-ui-alpha = "1.13.1"
 androidxGraphicsShapes = "1.1.0"
+haze = "2.3.0"
 jetbrains-animation = "1.13.0"
 jetbrains-compose = "1.13.0"
 jetbrains-navigationevent = "1.1.0"
@@ -85,6 +86,7 @@ dependencyAnalysis = "3.21.0"
 firebaseCrashlyticsBuildtools = "3.0.8"
 junit = "4.13.2"
 konsist = "1.0.0-beta.1"
+kyant-backdrop = "2.0.1"
 kotlinx-serialization = "1.13.0"
 kotlinxDatetime = "0.8.0-0.6.x-compat"
 media3 = "1.11.1"
@@ -182,6 +184,9 @@ firebase-bom = { module = "com.google.firebase:firebase-bom", version = "35.2.0"
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
 firebase-crashlytics-buildtools = { group = "com.google.firebase", name = "firebase-crashlytics-buildtools", version.ref = "firebaseCrashlyticsBuildtools" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
+haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
+haze-blur-materials = { module = "dev.chrisbanes.haze:haze-blur-materials", version.ref = "haze" }
+haze-glass = { module = "dev.chrisbanes.haze:haze-glass", version.ref = "haze" }
 jetbrains-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "jetbrains-compose" }
 jetbrains-compose-animation = { module = "org.jetbrains.compose.animation:animation", version.ref = "jetbrains-animation" }
 jetbrains-compose-animation-core = { module = "org.jetbrains.compose.animation:animation-core", version.ref = "jetbrains-animation" }
@@ -214,6 +219,7 @@ jetbrains-navigation3-ui = { module = "org.jetbrains.androidx.navigation3:naviga
 jetbrains-navigationevent-compose = { module = "org.jetbrains.androidx.navigationevent:navigationevent-compose", version.ref = "jetbrains-navigationevent" }
 junit = { module = "junit:junit", version.ref = "junit" }
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
+kyant-backdrop = { module = "io.github.kyant0:backdrop", version.ref = "kyant-backdrop" }
 kctfork-ksp = { module = "dev.zacsweers.kctfork:ksp", version.ref = "kctfork" }
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }

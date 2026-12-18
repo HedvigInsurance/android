@@ -160,6 +160,8 @@ internal fun EntryProviderScope<HedvigNavKey>.hedvigEntryProvider(
   )
   addHomeEntries(
     backstack = backstack,
+    // Debug and staging only: long-pressing the chat icon opens the glass effects showcase.
+    onChatIconLongClick = if (hedvigBuildConstants.isProduction) null else externalNavigator::openGlassShowcase,
     appPackageId = hedvigBuildConstants.appPackageId,
     shouldShowRequestPermissionRationale = shouldShowRequestPermissionRationale,
     externalNavigator = externalNavigator,
@@ -293,6 +295,7 @@ private fun EntryProviderScope<HedvigNavKey>.addLoginEntries(
 /** The home tab and its nested destinations that every host can render. */
 private fun EntryProviderScope<HedvigNavKey>.addHomeEntries(
   backstack: BackstackController,
+  onChatIconLongClick: (() -> Unit)?,
   appPackageId: String,
   shouldShowRequestPermissionRationale: (String) -> Boolean,
   externalNavigator: ExternalNavigator,
@@ -312,6 +315,7 @@ private fun EntryProviderScope<HedvigNavKey>.addHomeEntries(
     nestedEntries = {},
     backstack = backstack,
     onNavigateToInbox = navigateToInbox,
+    onChatIconLongClick = onChatIconLongClick,
     onNavigateToNewConversation = navigateToNewConversation,
     navigateToClaimDetails = { claimId -> backstack.add(ClaimDetailsKey(claimId)) },
     navigateToConnectPayment = navigateToPayinAccount,

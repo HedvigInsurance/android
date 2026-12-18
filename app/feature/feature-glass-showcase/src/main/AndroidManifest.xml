@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools">
+
+  <!--
+  Only debug and staging builds depend on this module (see app/app/build.gradle.kts), and the home
+  screen only starts this activity outside production. It is never exported.
+  -->
+  <application tools:ignore="MissingApplicationIcon">
+    <activity
+      android:name="com.hedvig.android.feature.glass.showcase.GlassShowcaseActivity"
+      android:exported="false" />
+  </application>
+</manifest>

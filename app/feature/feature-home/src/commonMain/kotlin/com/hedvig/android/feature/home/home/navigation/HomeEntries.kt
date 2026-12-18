@@ -24,6 +24,7 @@ fun EntryProviderScope<HedvigNavKey>.homeEntries(
   nestedEntries: EntryProviderScope<HedvigNavKey>.() -> Unit,
   backstack: Backstack,
   onNavigateToInbox: () -> Unit,
+  onChatIconLongClick: (() -> Unit)?,
   onNavigateToNewConversation: () -> Unit,
   navigateToClaimDetails: (claimId: String) -> Unit,
   navigateToConnectPayment: () -> Unit,
@@ -49,6 +50,7 @@ fun EntryProviderScope<HedvigNavKey>.homeEntries(
     HomeDestination(
       viewModel = viewModel,
       onNavigateToInbox = dropUnlessResumed { onNavigateToInbox() },
+      onChatIconLongClick = onChatIconLongClick,
       onNavigateToNewConversation = dropUnlessResumed { onNavigateToNewConversation() },
       navigateToClaimChat = dropUnlessResumed { resumeClaim -> navigateToClaimChat(resumeClaim) },
       onClaimDetailCardClicked = dropUnlessResumed { claimId: String ->
