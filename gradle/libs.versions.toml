@@ -27,7 +27,7 @@ kctfork = "0.16.0"
 kmpNativeCoroutines = "1.0.8"
 kotlin = "2.5.0"
 kotlinpoet = "2.4.0"
-kotlinter = "5.7.1"
+kotlinter = "6.0.0"
 # Must match the ktlint that kotlinter bundles, so the custom ruleset links against the same API
 ktlintCore = "1.8.0"
 ksp = "2.3.15"
