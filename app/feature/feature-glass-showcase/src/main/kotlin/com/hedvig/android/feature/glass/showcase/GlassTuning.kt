@@ -23,15 +23,11 @@ internal class GlassTuning {
   var washAlpha by mutableFloatStateOf(DEFAULT_WASH_ALPHA)
 
   /**
-   * The scroll edges' wash where nothing blurs. It alone keeps the header and input legible: even a few percent
-   * of transparency lets the text behind show as a readable ghost.
+   * The scroll edges' scrim below API 31, where nothing blurs. It alone keeps the header and input legible: even
+   * a few percent of transparency lets the text behind show as a readable ghost.
    */
   var fallbackWashAlpha by mutableFloatStateOf(DEFAULT_FALLBACK_WASH_ALPHA)
-  var hazePreset by mutableStateOf(HazePreset.Thin)
   var background by mutableStateOf(ShowcaseBackground.AiGradient)
-
-  /** Draws every frame as a device below API 31 would, whatever this device's API level is. */
-  var simulateLegacyApi by mutableStateOf(false)
 
   fun reset() {
     blurRadius = DEFAULT_BLUR_RADIUS
@@ -44,7 +40,6 @@ internal class GlassTuning {
     edgeFade = DEFAULT_EDGE_FADE
     washAlpha = DEFAULT_WASH_ALPHA
     fallbackWashAlpha = DEFAULT_FALLBACK_WASH_ALPHA
-    hazePreset = HazePreset.Thin
   }
 
   /** The current values as text, ready to paste into a ticket or a token file. */
@@ -58,8 +53,7 @@ internal class GlassTuning {
     appendLine("glassDepth = ${glassDepth.format()}")
     appendLine("edgeFade = ${edgeFade.format()}dp")
     appendLine("washAlpha = ${washAlpha.format()}")
-    appendLine("fallbackWashAlpha = ${fallbackWashAlpha.format()}")
-    append("hazePreset = ${hazePreset.label}")
+    append("fallbackWashAlpha = ${fallbackWashAlpha.format()}")
   }
 
   private companion object {
@@ -79,17 +73,6 @@ internal class GlassTuning {
 }
 
 internal fun Float.format(): String = ((this * 100).toInt() / 100f).toString()
-
-/** The stock Haze material presets offered to the "Haze blur preset" column. */
-internal enum class HazePreset(val label: String) {
-  UltraThin("HazeMaterials.ultraThin"),
-  Thin("HazeMaterials.thin"),
-  Regular("HazeMaterials.regular"),
-  Thick("HazeMaterials.thick"),
-  CupertinoThin("CupertinoMaterials.thin"),
-  CupertinoRegular("CupertinoMaterials.regular"),
-  FluentAcrylic("FluentMaterials.acrylicDefault"),
-}
 
 internal enum class ShowcaseBackground(val label: String) {
   AiGradient("AI gradient"),

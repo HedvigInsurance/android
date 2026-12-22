@@ -1,33 +1,24 @@
 package com.hedvig.android.feature.glass.showcase
 
-import android.os.Build
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.hedvig.android.design.system.hedvig.HedvigTheme
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.blur.materials.CupertinoMaterials
-import dev.chrisbanes.haze.blur.materials.FluentMaterials
-import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import dev.chrisbanes.haze.glass.GlassOptics
 import dev.chrisbanes.haze.glass.GlassStyle
 import dev.chrisbanes.haze.glass.OpticalSizeValue
@@ -44,35 +35,14 @@ internal val LocalGlassTuning = staticCompositionLocalOf<GlassTuning> {
 }
 
 /**
- * Whether blur effects should draw. False below API 31, where `RenderEffect` does not exist, and while the
- * showcase simulates such a device.
- */
-@Composable
-internal fun blurAvailable(tuning: GlassTuning): Boolean =
-  !tuning.simulateLegacyApi && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-/** Whether runtime shaders, and with them refraction, are available. */
-@Composable
-internal fun refractionAvailable(tuning: GlassTuning): Boolean =
-  !tuning.simulateLegacyApi && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-
-/**
- * Draws a floating control's material (the close and attach buttons, the input capsule) the way [variant]
- * does: glass with refraction on API 33+, a blur preset on 31-32 and a tinted fill below 31. Put it before any
- * `clickable` so the ripple draws on top.
+ * Draws a floating control's material (the close and attach buttons, the input capsule) as Haze glass, which
+ * picks what each device can draw: refraction on API 33+, blur on 31-32 and a scrim below 31. Put it before
+ * any `clickable` so the ripple draws on top.
  */
 @Composable
 internal fun Modifier.glassControl(variant: GlassVariant, shape: RoundedCornerShape): Modifier {
   val tuning = LocalGlassTuning.current
-  if (!blurAvailable(tuning)) {
-    return this.tintFallback(shape, tuning)
-  }
   val hazeState = LocalFrameHazeState.current
-  if (!refractionAvailable(tuning)) {
-    return this
-      .clip(shape)
-      .hazeBlur(input = HazeInput.Sources(hazeState), style = hazePresetStyle(tuning.hazePreset))
-  }
   val tint = glassTintBase
   val style = remember(shape, tint, tuning) {
     GlassStyle {
@@ -97,25 +67,23 @@ internal fun Modifier.glassControl(variant: GlassVariant, shape: RoundedCornerSh
 }
 
 /**
- * The top scroll edge behind a header [height] tall, which sizes itself. The blur eases out across
- * [GlassTuning.edgeFade], centred on the header's bottom edge, so it is at full strength behind the header's
- * text and gone a short way below it. Without blur, the wash covers the whole header and fades out over
- * [FallbackFade] below it.
+ * The top scroll edge behind a header [height] tall, which sizes itself. The blur is at full strength behind
+ * the whole header and eases out over half of [GlassTuning.edgeFade] below it, so nothing behind the header's
+ * text shows through, even where the blur is drawn as a scrim.
  */
 @Composable
 internal fun Modifier.topScrollEdge(variant: GlassVariant, height: Dp): Modifier {
   val tuning = LocalGlassTuning.current
-  val halfFade = (tuning.edgeFade.dp / 2).coerceAtMost(height)
-  val edgeHeight = if (blurAvailable(tuning)) height + halfFade else height
+  val halfFade = tuning.edgeFade.dp / 2
   return this
-    .height(edgeHeight)
+    .height(height + halfFade)
     .scrollEdge(
       variant = variant,
       wash = AiGradient.washTop(tuning.background),
       fromTop = true,
-      fullBlurAt = height - halfFade,
+      fullBlurAt = height,
       noBlurAt = height + halfFade,
-    ) { solidThenFadeBelow(it, FallbackFade) }
+    )
 }
 
 /**
@@ -131,16 +99,13 @@ internal fun Modifier.bottomScrollEdge(variant: GlassVariant, blurStart: Dp): Mo
     fromTop = false,
     fullBlurAt = blurStart + fade,
     noBlurAt = blurStart,
-  ) { solidThenFade(it, solidFromTop = blurStart, solidHeight = Dp.Infinity) }
+  )
 }
-
-/** How far the wash fades out past the header where nothing blurs. */
-private val FallbackFade = 24.dp
 
 /**
  * The blur is at full strength at [fullBlurAt] and gone at [noBlurAt], both measured from the edge's top, and
  * eases between them so neither end shows a visible step. The wash fades evenly across the whole edge, from
- * the screen's edge inwards.
+ * the screen's edge inwards. Below API 31 Haze draws the wash as an opaque scrim where the blur would be.
  */
 @Composable
 private fun Modifier.scrollEdge(
@@ -149,18 +114,15 @@ private fun Modifier.scrollEdge(
   fromTop: Boolean,
   fullBlurAt: Dp,
   noBlurAt: Dp,
-  fallbackWash: Modifier.(Color) -> Modifier,
 ): Modifier {
   val tuning = LocalGlassTuning.current
-  if (!blurAvailable(tuning)) {
-    return this.fallbackWash(wash.copy(alpha = tuning.fallbackWashAlpha))
-  }
   val hazeState = LocalFrameHazeState.current
   val density = LocalDensity.current
   val fullBlurPx = with(density) { fullBlurAt.toPx() }
   val noBlurPx = with(density) { noBlurAt.toPx() }
-  val style = remember(tuning, fullBlurPx, noBlurPx) {
+  val style = remember(tuning, wash, fullBlurPx, noBlurPx) {
     HazeBlurStyle {
+      fallbackColorEffect(HazeColorEffect.tint(wash.copy(alpha = tuning.fallbackWashAlpha)))
       blurRadius(tuning.blurRadius.dp)
       noiseFactor(0f)
       backgroundColor(Color.Transparent)
@@ -181,62 +143,4 @@ private fun Modifier.scrollEdge(
   return this
     .hazeBlur(input = HazeInput.Sources(hazeState), style = style)
     .background(Brush.verticalGradient(if (fromTop) listOf(tinted, clear) else listOf(clear, tinted)))
-}
-
-/** Fills [color] over the whole element, then fades it out across [fade] below the element's bottom edge. */
-private fun Modifier.solidThenFadeBelow(color: Color, fade: Dp): Modifier = drawBehind {
-  drawRect(color)
-  val fadePx = fade.toPx()
-  if (fadePx > 0f) {
-    drawRect(
-      Brush.verticalGradient(listOf(color, color.copy(alpha = 0f)), startY = size.height, endY = size.height + fadePx),
-      topLeft = Offset(0f, size.height),
-      size = Size(size.width, fadePx),
-    )
-  }
-}
-
-/**
- * Fills [color] from [solidFromTop] for [solidHeight], fading to transparent across the space outside that
- * band.
- */
-private fun Modifier.solidThenFade(color: Color, solidFromTop: Dp, solidHeight: Dp): Modifier = drawBehind {
-  val start = solidFromTop.toPx().coerceIn(0f, size.height)
-  val end = if (solidHeight == Dp.Infinity) size.height else (start + solidHeight.toPx()).coerceAtMost(size.height)
-  val clear = color.copy(alpha = 0f)
-  if (start > 0f) {
-    drawRect(Brush.verticalGradient(listOf(clear, color), startY = 0f, endY = start), size = Size(size.width, start))
-  }
-  drawRect(color, topLeft = Offset(0f, start), size = Size(size.width, end - start))
-  if (end < size.height) {
-    drawRect(
-      Brush.verticalGradient(listOf(color, clear), startY = end, endY = size.height),
-      topLeft = Offset(0f, end),
-      size = Size(size.width, size.height - end),
-    )
-  }
-}
-
-@Composable
-private fun hazePresetStyle(preset: HazePreset): HazeBlurStyle {
-  val container = HedvigTheme.colorScheme.backgroundPrimary
-  return when (preset) {
-    HazePreset.UltraThin -> HazeMaterials.ultraThin(containerColor = container)
-    HazePreset.Thin -> HazeMaterials.thin(containerColor = container)
-    HazePreset.Regular -> HazeMaterials.regular(containerColor = container)
-    HazePreset.Thick -> HazeMaterials.thick(containerColor = container)
-    HazePreset.CupertinoThin -> CupertinoMaterials.thin(containerColor = container)
-    HazePreset.CupertinoRegular -> CupertinoMaterials.regular(containerColor = container)
-    HazePreset.FluentAcrylic -> FluentMaterials.acrylicDefault(isDark = !HedvigTheme.colorScheme.isLight)
-  }
-}
-
-/** A tinted fill with a hairline border: what every translucent variant draws without blur. */
-@Composable
-private fun Modifier.tintFallback(shape: RoundedCornerShape, tuning: GlassTuning): Modifier {
-  // With nothing blurred behind it, the fill has to carry legibility alone, so it is more opaque.
-  val fill = glassTintBase.copy(alpha = (tuning.tintAlpha + 0.4f).coerceAtMost(0.95f))
-  return this
-    .background(fill, shape)
-    .border(1.dp, HedvigTheme.colorScheme.borderPrimary, shape)
 }

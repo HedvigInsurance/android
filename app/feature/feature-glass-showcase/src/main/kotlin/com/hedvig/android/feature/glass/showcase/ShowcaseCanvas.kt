@@ -204,7 +204,7 @@ private fun VariantColumn(variant: GlassVariant, onFocus: (GlassVariant, darkThe
       minLines = 3,
     )
     HedvigText(
-      renderingNote(variant, tuning),
+      renderingNote(variant),
       style = HedvigTheme.typography.finePrint,
       color = HedvigTheme.colorScheme.textSecondary,
     )
@@ -243,12 +243,12 @@ private fun VariantColumn(variant: GlassVariant, onFocus: (GlassVariant, darkThe
   }
 }
 
-private fun renderingNote(variant: GlassVariant, tuning: GlassTuning): String {
-  val api = if (tuning.simulateLegacyApi) 30 else Build.VERSION.SDK_INT
+private fun renderingNote(variant: GlassVariant): String {
+  val api = Build.VERSION.SDK_INT
   return when {
     api >= variant.fullFromApi -> "Renders as designed on this device."
-    api >= 31 -> "API $api: no refraction, showing the Haze blur preset."
-    else -> "API $api: blur unavailable, showing the tinted fallback."
+    api >= 31 -> "API $api: no refraction, Haze draws plain blur."
+    else -> "API $api: blur unavailable, Haze draws its fallback scrim."
   }
 }
 
@@ -306,10 +306,6 @@ private fun CanvasToolbar(
     ToolbarChip("Fit all") { transform.fit(all = true) }
     ToolbarChip("Fit height") { transform.fit(all = false) }
     ToolbarChip("100%") { transform.actualSize() }
-    ToolbarChip(
-      text = if (tuning.simulateLegacyApi) "API < 31: on" else "API < 31: off",
-      selected = tuning.simulateLegacyApi,
-    ) { tuning.simulateLegacyApi = !tuning.simulateLegacyApi }
     ToolbarChip(tuning.background.label) {
       tuning.background = ShowcaseBackground.entries[(tuning.background.ordinal + 1) % ShowcaseBackground.entries.size]
     }

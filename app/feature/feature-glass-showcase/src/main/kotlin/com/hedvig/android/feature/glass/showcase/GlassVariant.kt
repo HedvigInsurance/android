@@ -12,8 +12,8 @@ internal enum class GlassVariant(
 ) {
   HazeGlass(
     title = "Haze glass",
-    description = "hazeGlass: refraction, specular rim, chromatic aberration. Haze's blur preset on 31-32, " +
-      "a tinted fill below 31.",
+    description = "hazeGlass: refraction, specular rim, chromatic aberration. Plain blur on 31-32, " +
+      "a scrim below 31, all chosen by Haze.",
     fullFromApi = 33,
   ),
 }

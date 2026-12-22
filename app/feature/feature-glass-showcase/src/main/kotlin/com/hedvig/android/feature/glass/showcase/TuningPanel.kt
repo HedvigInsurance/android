@@ -70,10 +70,6 @@ internal fun TuningPanel(
           if (darkTheme != null) {
             ToolbarChip(if (darkTheme) "Dark" else "Light", selected = darkTheme) { onDarkThemeChange(!darkTheme) }
           }
-          ToolbarChip(
-            text = if (tuning.simulateLegacyApi) "API < 31: on" else "API < 31: off",
-            selected = tuning.simulateLegacyApi,
-          ) { tuning.simulateLegacyApi = !tuning.simulateLegacyApi }
           ToolbarChip(tuning.background.label) {
             tuning.background = ShowcaseBackground.entries[
               (tuning.background.ordinal + 1) % ShowcaseBackground.entries.size,
@@ -91,13 +87,7 @@ internal fun TuningPanel(
         TuningSlider("Tint alpha", tuning.tintAlpha, 0f..1f) { tuning.tintAlpha = it }
         TuningSlider("Edge fade", tuning.edgeFade, 0f..120f, "dp") { tuning.edgeFade = it }
         TuningSlider("Wash alpha", tuning.washAlpha, 0f..1f) { tuning.washAlpha = it }
-        TuningSlider("Wash alpha without blur", tuning.fallbackWashAlpha, 0f..1f) { tuning.fallbackWashAlpha = it }
-        Section("Blur preset on API 31-32")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          for (preset in HazePreset.entries) {
-            ToolbarChip(preset.label, selected = preset == tuning.hazePreset) { tuning.hazePreset = preset }
-          }
-        }
+        TuningSlider("Scrim alpha below API 31", tuning.fallbackWashAlpha, 0f..1f) { tuning.fallbackWashAlpha = it }
         Section("Haze glass")
         TuningSlider("Refraction strength", tuning.refractionStrength, 0f..1f) { tuning.refractionStrength = it }
         TuningSlider("Depth: sharp to frosted", tuning.glassDepth, 0f..1f) { tuning.glassDepth = it }

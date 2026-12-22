@@ -10,7 +10,6 @@ hedvig {
 dependencies {
   implementation(libs.androidx.activity.compose)
   implementation(libs.haze.blur)
-  implementation(libs.haze.blur.materials)
   implementation(libs.haze.glass)
   implementation(libs.jetbrains.compose.foundation)
   implementation(libs.jetbrains.compose.material3)
