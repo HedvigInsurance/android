@@ -58,7 +58,7 @@ internal fun refractionAvailable(tuning: GlassTuning): Boolean =
 
 /**
  * Draws a floating control's material (the close and attach buttons, the input capsule) the way [variant]
- * does. Every variant draws the same tinted fill on a device without blur. Put it before any
+ * does: glass with refraction on API 33+, a blur preset on 31-32 and a tinted fill below 31. Put it before any
  * `clickable` so the ripple draws on top.
  */
 @Composable
@@ -68,43 +68,32 @@ internal fun Modifier.glassControl(variant: GlassVariant, shape: RoundedCornerSh
     return this.tintFallback(shape, tuning)
   }
   val hazeState = LocalFrameHazeState.current
-  return when (variant) {
-    GlassVariant.HazeMaterial -> {
-      this
-        .clip(shape)
-        .hazeBlur(input = HazeInput.Sources(hazeState), style = hazePresetStyle(tuning.hazePreset))
-    }
-
-    GlassVariant.HazeGlass, GlassVariant.HazeGlassFrosted -> {
-      if (!refractionAvailable(tuning)) {
-        return this
-          .clip(shape)
-          .hazeBlur(input = HazeInput.Sources(hazeState), style = hazePresetStyle(tuning.hazePreset))
-      }
-      val tint = glassTintBase
-      // How much of the backdrop the glass shows blurred; the rest shows through sharp.
-      val depth = if (variant == GlassVariant.HazeGlassFrosted) 1f else tuning.glassDepth
-      val style = remember(shape, tint, tuning, depth) {
-        GlassStyle {
-          shape(shape)
-          optics(
-            GlassOptics(
-              refractionStrength = tuning.refractionStrength,
-              refractionHeightFraction = GlassOptics.regular.refractionHeightFraction,
-              refractionDisplacement = tuning.refractionDisplacement.dp,
-              depth = OpticalSizeValue.Fixed(depth),
-              blurRadius = OpticalSizeValue.Fixed(tuning.blurRadius.dp),
-              refractionProfile = RefractionProfile.Edge(tuning.refractionEdge.dp),
-              refractionDetailIntensity = GlassOptics.regular.refractionDetailIntensity,
-            ),
-          )
-          chromaticAberrationStrength(tuning.chromaticAberration)
-          tint(tint.copy(alpha = tuning.tintAlpha))
-        }
-      }
-      this.hazeGlass(input = HazeInput.Sources(hazeState), style = style)
+  if (!refractionAvailable(tuning)) {
+    return this
+      .clip(shape)
+      .hazeBlur(input = HazeInput.Sources(hazeState), style = hazePresetStyle(tuning.hazePreset))
+  }
+  val tint = glassTintBase
+  val style = remember(shape, tint, tuning) {
+    GlassStyle {
+      shape(shape)
+      optics(
+        GlassOptics(
+          refractionStrength = tuning.refractionStrength,
+          refractionHeightFraction = GlassOptics.regular.refractionHeightFraction,
+          refractionDisplacement = tuning.refractionDisplacement.dp,
+          // How much of the backdrop the glass shows blurred; the rest shows through sharp.
+          depth = OpticalSizeValue.Fixed(tuning.glassDepth),
+          blurRadius = OpticalSizeValue.Fixed(tuning.blurRadius.dp),
+          refractionProfile = RefractionProfile.Edge(tuning.refractionEdge.dp),
+          refractionDetailIntensity = GlassOptics.regular.refractionDetailIntensity,
+        ),
+      )
+      chromaticAberrationStrength(tuning.chromaticAberration)
+      tint(tint.copy(alpha = tuning.tintAlpha))
     }
   }
+  return this.hazeGlass(input = HazeInput.Sources(hazeState), style = style)
 }
 
 /**
