@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,13 +47,14 @@ import com.hedvig.android.design.system.hedvig.icon.HedvigIcons
 import com.hedvig.android.design.system.hedvig.icon.InfoFilled
 import com.hedvig.android.design.system.hedvig.icon.Plus
 import com.hedvig.android.design.system.hedvig.icon.Settings
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
 private val HeaderHeight = 76.dp
 private val BottomChromeHeight = 152.dp
+
+/** The space above the banner, where the bottom chrome's blur eases in. */
+private val BottomChromeTopPadding = 24.dp
 
 /** Member and specialist bubbles: rounder than a card, but not a pill, since bubbles often run several lines. */
 private val ChatBubbleShape = RoundedCornerShape(24.dp)
@@ -97,11 +97,9 @@ internal fun ChatFrame(
 ) {
   val tuning = LocalGlassTuning.current
   val hazeState = rememberHazeState()
-  val layerBackdrop = rememberLayerBackdrop()
-  val backdrops = remember(hazeState, layerBackdrop) { FrameBackdrops(hazeState, layerBackdrop) }
   val top = systemInsets.calculateTopPadding()
   val bottom = systemInsets.calculateBottomPadding()
-  CompositionLocalProvider(LocalFrameBackdrops provides backdrops) {
+  CompositionLocalProvider(LocalFrameHazeState provides hazeState) {
     Box(modifier.background(HedvigTheme.colorScheme.backgroundPrimary)) {
       val chromeTop = top + HeaderHeight
       val chromeBottom = bottom + BottomChromeHeight
@@ -121,7 +119,6 @@ internal fun ChatFrame(
             },
           )
           .then(if (variant.usesHaze) Modifier.hazeSource(hazeState) else Modifier)
-          .then(if (variant == GlassVariant.KyantLens) Modifier.layerBackdrop(layerBackdrop) else Modifier)
           .background(AiGradient.background(tuning.background)),
       )
       Header(
@@ -150,14 +147,12 @@ private fun Header(
   onTune: (() -> Unit)?,
   modifier: Modifier = Modifier,
 ) {
-  val tuning = LocalGlassTuning.current
   Box(modifier.fillMaxWidth()) {
     if (variant.scrollsUnderChrome) {
       Box(
         Modifier
           .fillMaxWidth()
-          .height(topInset + tuning.edgeHeight.dp)
-          .topScrollEdge(variant, solidHeight = topInset + HeaderHeight),
+          .topScrollEdge(variant, height = topInset + HeaderHeight),
       )
     } else {
       Box(
@@ -205,7 +200,7 @@ private fun BottomChrome(variant: GlassVariant, bottomInset: Dp, modifier: Modif
         .matchParentSize()
         .then(
           if (variant.scrollsUnderChrome) {
-            Modifier.bottomScrollEdge(variant, fadeHeight = 20.dp)
+            Modifier.bottomScrollEdge(variant, blurStart = BottomChromeTopPadding)
           } else {
             Modifier
               .background(HedvigTheme.colorScheme.backgroundPrimary)
@@ -217,7 +212,7 @@ private fun BottomChrome(variant: GlassVariant, bottomInset: Dp, modifier: Modif
       verticalArrangement = Arrangement.spacedBy(12.dp),
       modifier = Modifier
         .padding(horizontal = 16.dp)
-        .padding(top = 24.dp, bottom = 8.dp + bottomInset),
+        .padding(top = BottomChromeTopPadding, bottom = 8.dp + bottomInset),
     ) {
       StatusBanner()
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -314,15 +309,12 @@ private fun StatusBanner() {
 @Composable
 private fun Messages(contentPadding: PaddingValues, modifier: Modifier = Modifier) {
   val scrollState = rememberScrollState()
-  LaunchedEffect(scrollState.maxValue) {
-    if (scrollState.value == 0) scrollState.scrollTo(scrollState.maxValue)
-  }
   Box(modifier) {
     Column(
       verticalArrangement = Arrangement.spacedBy(24.dp),
       modifier = Modifier
         .fillMaxSize()
-        .verticalScroll(scrollState)
+        .verticalScroll(scrollState, reverseScrolling = true)
         .padding(contentPadding)
         .padding(horizontal = 16.dp),
     ) {

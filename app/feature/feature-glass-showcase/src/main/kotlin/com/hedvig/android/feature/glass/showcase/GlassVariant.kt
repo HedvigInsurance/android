@@ -15,35 +15,19 @@ internal enum class GlassVariant(
     description = "Today's chat. Solid header and input bar, nothing scrolls under them.",
     fullFromApi = 24,
   ),
-  TintOnly(
-    title = "2 · Tint only",
-    description = "Translucent fill and gradient wash, no blur. Works on every API level.",
-    fullFromApi = 24,
-  ),
-  LiquidGlassToday(
-    title = "3 · liquidGlass()",
-    description = "Our design-system modifier on the controls: fill, rim and highlight, sampling nothing behind. " +
-      "The scroll edges blur where the device can.",
-    fullFromApi = 24,
-  ),
   HazeMaterial(
-    title = "4 · Haze blur preset",
-    description = "hazeBlur with a stock material preset, plus a progressive top edge.",
+    title = "2 · Haze blur preset",
+    description = "hazeBlur on the controls, with one of Haze's stock material presets.",
     fullFromApi = 31,
   ),
   HazeHybrid(
-    title = "5 · Haze blur + rim",
-    description = "hazeBlur tuned by hand, with our liquidGlass rim shading on top.",
+    title = "3 · Haze blur + rim",
+    description = "hazeBlur tuned by hand, with the design system's glass rim shading on top.",
     fullFromApi = 31,
   ),
   HazeGlass(
-    title = "6 · Haze glass",
-    description = "hazeGlass: refraction, specular rim, chromatic aberration. Plain blur on 31-32.",
-    fullFromApi = 33,
-  ),
-  KyantLens(
-    title = "7 · backdrop lens",
-    description = "Kyant's backdrop library: vibrancy, blur and a lens shader.",
+    title = "4 · Haze glass",
+    description = "hazeGlass: refraction, specular rim, chromatic aberration. The blur preset on 31-32.",
     fullFromApi = 33,
   ),
   ;
@@ -54,7 +38,7 @@ internal enum class GlassVariant(
 
   /** Whether the scroll edges blur, which captures the frame's content as a Haze source. */
   val usesHaze: Boolean
-    get() = this != Opaque && this != TintOnly
+    get() = this != Opaque
 
   /** Whether the top scroll edge is drawn translucent, so content scrolls under the header. */
   val scrollsUnderChrome: Boolean

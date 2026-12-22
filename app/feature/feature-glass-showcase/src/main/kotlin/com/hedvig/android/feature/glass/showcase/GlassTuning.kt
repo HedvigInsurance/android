@@ -21,7 +21,7 @@ internal class GlassTuning {
   var refractionEdge by mutableFloatStateOf(DEFAULT_REFRACTION_EDGE)
   var chromaticAberration by mutableFloatStateOf(DEFAULT_CHROMATIC_ABERRATION)
   var glassDepth by mutableFloatStateOf(DEFAULT_GLASS_DEPTH)
-  var edgeHeight by mutableFloatStateOf(DEFAULT_EDGE_HEIGHT)
+  var edgeFade by mutableFloatStateOf(DEFAULT_EDGE_FADE)
   var washAlpha by mutableFloatStateOf(DEFAULT_WASH_ALPHA)
 
   /**
@@ -45,7 +45,7 @@ internal class GlassTuning {
     refractionEdge = DEFAULT_REFRACTION_EDGE
     chromaticAberration = DEFAULT_CHROMATIC_ABERRATION
     glassDepth = DEFAULT_GLASS_DEPTH
-    edgeHeight = DEFAULT_EDGE_HEIGHT
+    edgeFade = DEFAULT_EDGE_FADE
     washAlpha = DEFAULT_WASH_ALPHA
     fallbackWashAlpha = DEFAULT_FALLBACK_WASH_ALPHA
     hazePreset = HazePreset.Thin
@@ -62,7 +62,7 @@ internal class GlassTuning {
     appendLine("refractionEdge = ${refractionEdge.format()}dp")
     appendLine("chromaticAberration = ${chromaticAberration.format()}")
     appendLine("glassDepth = ${glassDepth.format()}")
-    appendLine("edgeHeight = ${edgeHeight.format()}dp")
+    appendLine("edgeFade = ${edgeFade.format()}dp")
     appendLine("washAlpha = ${washAlpha.format()}")
     appendLine("fallbackWashAlpha = ${fallbackWashAlpha.format()}")
     append("hazePreset = ${hazePreset.label}")
@@ -80,8 +80,8 @@ internal class GlassTuning {
 
     /** Haze's regular glass at the size of a 48dp control. */
     const val DEFAULT_GLASS_DEPTH = 0.65f
-    const val DEFAULT_EDGE_HEIGHT = 130f
-    const val DEFAULT_WASH_ALPHA = 0.85f
+    const val DEFAULT_EDGE_FADE = 48f
+    const val DEFAULT_WASH_ALPHA = 0.6f
     const val DEFAULT_FALLBACK_WASH_ALPHA = 1f
   }
 }

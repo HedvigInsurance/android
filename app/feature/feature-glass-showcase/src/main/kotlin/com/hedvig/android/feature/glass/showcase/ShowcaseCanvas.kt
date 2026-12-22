@@ -246,10 +246,8 @@ private fun VariantColumn(variant: GlassVariant, onFocus: (GlassVariant, darkThe
 private fun renderingNote(variant: GlassVariant, tuning: GlassTuning): String {
   val api = if (tuning.simulateLegacyApi) 30 else Build.VERSION.SDK_INT
   return when {
-    variant == GlassVariant.LiquidGlassToday && api < 31 -> "API $api: scroll edges unblurred, using the wash."
     api >= variant.fullFromApi -> "Renders as designed on this device."
-    variant == GlassVariant.HazeGlass && api >= 31 -> "API $api: Haze falls back to a plain blur, no refraction."
-    variant == GlassVariant.KyantLens && api >= 31 -> "API $api: blur and vibrancy only, the lens needs API 33."
+    variant == GlassVariant.HazeGlass && api >= 31 -> "API $api: no refraction, showing the Haze blur preset."
     else -> "API $api: blur unavailable, showing the tinted fallback."
   }
 }
