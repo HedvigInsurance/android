@@ -12,23 +12,18 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.draw.innerShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.hedvig.android.design.system.hedvig.HedvigTheme
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.blur.materials.CupertinoMaterials
 import dev.chrisbanes.haze.blur.materials.FluentMaterials
@@ -61,66 +56,43 @@ internal fun blurAvailable(tuning: GlassTuning): Boolean =
 internal fun refractionAvailable(tuning: GlassTuning): Boolean =
   !tuning.simulateLegacyApi && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
-/** Whether [this] variant's scroll edges blur here: it blurs them and the device has blur. */
-@Composable
-private fun GlassVariant.edgesBlur(tuning: GlassTuning): Boolean = usesHaze && blurAvailable(tuning)
-
 /**
  * Draws a floating control's material (the close and attach buttons, the input capsule) the way [variant]
- * does. Every variant that needs blur draws the same tinted fill on a device without it. Put it before any
+ * does. Every variant draws the same tinted fill on a device without blur. Put it before any
  * `clickable` so the ripple draws on top.
  */
 @Composable
 internal fun Modifier.glassControl(variant: GlassVariant, shape: RoundedCornerShape): Modifier {
   val tuning = LocalGlassTuning.current
-  if (variant.needsBlur && !blurAvailable(tuning)) {
+  if (!blurAvailable(tuning)) {
     return this.tintFallback(shape, tuning)
   }
   val hazeState = LocalFrameHazeState.current
   return when (variant) {
-    GlassVariant.Opaque -> {
-      this.background(HedvigTheme.colorScheme.surfacePrimary, shape)
-    }
-
     GlassVariant.HazeMaterial -> {
       this
         .clip(shape)
         .hazeBlur(input = HazeInput.Sources(hazeState), style = hazePresetStyle(tuning.hazePreset))
     }
 
-    GlassVariant.HazeHybrid -> {
-      val tint = glassTintBase
-      val style = remember(tint, tuning) {
-        HazeBlurStyle {
-          blurRadius(tuning.blurRadius.dp)
-          noiseFactor(tuning.noise)
-          backgroundColor(tint)
-          colorEffects(listOf(HazeColorEffect.tint(tint.copy(alpha = tuning.tintAlpha))))
-        }
-      }
-      this
-        .rimDropShadow(shape, tuning)
-        .clip(shape)
-        .hazeBlur(input = HazeInput.Sources(hazeState), style = style)
-        .rimShading(shape, tuning)
-    }
-
-    GlassVariant.HazeGlass -> {
+    GlassVariant.HazeGlass, GlassVariant.HazeGlassFrosted -> {
       if (!refractionAvailable(tuning)) {
         return this
           .clip(shape)
           .hazeBlur(input = HazeInput.Sources(hazeState), style = hazePresetStyle(tuning.hazePreset))
       }
       val tint = glassTintBase
-      val style = remember(shape, tint, tuning) {
-        GlassStyle.regular then GlassStyle {
+      // How much of the backdrop the glass shows blurred; the rest shows through sharp.
+      val depth = if (variant == GlassVariant.HazeGlassFrosted) 1f else tuning.glassDepth
+      val style = remember(shape, tint, tuning, depth) {
+        GlassStyle {
           shape(shape)
           optics(
             GlassOptics(
               refractionStrength = tuning.refractionStrength,
               refractionHeightFraction = GlassOptics.regular.refractionHeightFraction,
               refractionDisplacement = tuning.refractionDisplacement.dp,
-              depth = OpticalSizeValue.Fixed(tuning.glassDepth),
+              depth = OpticalSizeValue.Fixed(depth),
               blurRadius = OpticalSizeValue.Fixed(tuning.blurRadius.dp),
               refractionProfile = RefractionProfile.Edge(tuning.refractionEdge.dp),
               refractionDetailIntensity = GlassOptics.regular.refractionDetailIntensity,
@@ -145,7 +117,7 @@ internal fun Modifier.glassControl(variant: GlassVariant, shape: RoundedCornerSh
 internal fun Modifier.topScrollEdge(variant: GlassVariant, height: Dp): Modifier {
   val tuning = LocalGlassTuning.current
   val halfFade = (tuning.edgeFade.dp / 2).coerceAtMost(height)
-  val edgeHeight = if (variant.edgesBlur(tuning)) height + halfFade else height
+  val edgeHeight = if (blurAvailable(tuning)) height + halfFade else height
   return this
     .height(edgeHeight)
     .scrollEdge(
@@ -191,7 +163,7 @@ private fun Modifier.scrollEdge(
   fallbackWash: Modifier.(Color) -> Modifier,
 ): Modifier {
   val tuning = LocalGlassTuning.current
-  if (!variant.edgesBlur(tuning)) {
+  if (!blurAvailable(tuning)) {
     return this.fallbackWash(wash.copy(alpha = tuning.fallbackWashAlpha))
   }
   val hazeState = LocalFrameHazeState.current
@@ -278,50 +250,4 @@ private fun Modifier.tintFallback(shape: RoundedCornerShape, tuning: GlassTuning
   return this
     .background(fill, shape)
     .border(1.dp, HedvigTheme.colorScheme.borderPrimary, shape)
-}
-
-/**
- * The outer half of the design system's glass rim, scaled by [GlassTuning.rimStrength], so it can sit
- * around a blurred fill.
- */
-@Composable
-private fun Modifier.rimDropShadow(shape: RoundedCornerShape, tuning: GlassTuning): Modifier = this.dropShadow(
-  shape,
-  Shadow(radius = 40.dp, color = Color.Black, offset = DpOffset(0.dp, 8.dp), alpha = 0.12f * tuning.rimStrength),
-)
-
-/** The inner half of the design system's glass rim: shade, sheen and top highlight. */
-@Composable
-private fun Modifier.rimShading(shape: RoundedCornerShape, tuning: GlassTuning): Modifier {
-  val strength = tuning.rimStrength
-  val isLight = HedvigTheme.colorScheme.isLight
-  val sheen = if (isLight) Color.White else Color(0xFF8A8A8A)
-  return this
-    .innerShadow(
-      shape,
-      Shadow(
-        radius = 10.dp,
-        color = Color.Black,
-        offset = DpOffset(4.dp, 4.dp),
-        alpha = (if (isLight) 0.06f else 0.20f) * strength,
-      ),
-    )
-    .innerShadow(
-      shape,
-      Shadow(
-        radius = if (isLight) 10.dp else 6.dp,
-        color = sheen,
-        offset = DpOffset(0.dp, if (isLight) (-4).dp else (-3).dp),
-        alpha = ((if (isLight) 0.8f else 0.45f) * strength).coerceAtMost(1f),
-      ),
-    )
-    .border(
-      width = 1.dp,
-      brush = Brush.verticalGradient(
-        0f to sheen.copy(alpha = ((if (isLight) 0.85f else 0.55f) * strength).coerceAtMost(1f)),
-        0.6f to sheen.copy(alpha = ((if (isLight) 0.70f else 0.35f) * strength).coerceAtMost(1f)),
-        1f to sheen.copy(alpha = 0f),
-      ),
-      shape = shape,
-    )
 }

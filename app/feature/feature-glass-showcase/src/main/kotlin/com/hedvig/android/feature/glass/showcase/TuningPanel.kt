@@ -92,18 +92,15 @@ internal fun TuningPanel(
         TuningSlider("Edge fade", tuning.edgeFade, 0f..120f, "dp") { tuning.edgeFade = it }
         TuningSlider("Wash alpha", tuning.washAlpha, 0f..1f) { tuning.washAlpha = it }
         TuningSlider("Wash alpha without blur", tuning.fallbackWashAlpha, 0f..1f) { tuning.fallbackWashAlpha = it }
-        Section("4 · Haze blur preset")
+        Section("1 · Haze blur preset, and 2 and 3 on API 31-32")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
           for (preset in HazePreset.entries) {
             ToolbarChip(preset.label, selected = preset == tuning.hazePreset) { tuning.hazePreset = preset }
           }
         }
-        Section("5 · Haze blur + rim")
-        TuningSlider("Noise", tuning.noise, 0f..0.3f) { tuning.noise = it }
-        TuningSlider("Rim strength", tuning.rimStrength, 0f..2f) { tuning.rimStrength = it }
-        Section("6 · Haze glass and 7 · backdrop lens")
-        TuningSlider("Refraction strength (6)", tuning.refractionStrength, 0f..1f) { tuning.refractionStrength = it }
-        TuningSlider("Depth: sharp to frosted (6)", tuning.glassDepth, 0f..1f) { tuning.glassDepth = it }
+        Section("2 and 3 · Haze glass")
+        TuningSlider("Refraction strength", tuning.refractionStrength, 0f..1f) { tuning.refractionStrength = it }
+        TuningSlider("Depth: sharp to frosted (2 only)", tuning.glassDepth, 0f..1f) { tuning.glassDepth = it }
         TuningSlider("Displacement", tuning.refractionDisplacement, 0f..96f, "dp") {
           tuning.refractionDisplacement = it
         }

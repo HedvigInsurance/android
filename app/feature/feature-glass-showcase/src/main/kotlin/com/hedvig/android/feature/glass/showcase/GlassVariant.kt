@@ -10,37 +10,20 @@ internal enum class GlassVariant(
   /** The API level from which the variant renders as designed. Below it, it draws its fallback. */
   val fullFromApi: Int,
 ) {
-  Opaque(
-    title = "1 · Opaque",
-    description = "Today's chat. Solid header and input bar, nothing scrolls under them.",
-    fullFromApi = 24,
-  ),
   HazeMaterial(
-    title = "2 · Haze blur preset",
-    description = "hazeBlur on the controls, with one of Haze's stock material presets.",
-    fullFromApi = 31,
-  ),
-  HazeHybrid(
-    title = "3 · Haze blur + rim",
-    description = "hazeBlur tuned by hand, with the design system's glass rim shading on top.",
+    title = "1 · Haze blur preset",
+    description = "hazeBlur with one of Haze's stock material presets.",
     fullFromApi = 31,
   ),
   HazeGlass(
-    title = "4 · Haze glass",
-    description = "hazeGlass: refraction, specular rim, chromatic aberration. The blur preset on 31-32.",
+    title = "2 · Haze glass",
+    description = "hazeGlass: refraction, specular rim, chromatic aberration. Like Haze's default for small " +
+      "controls, part of what is behind them stays sharp. The blur preset on 31-32.",
     fullFromApi = 33,
   ),
-  ;
-
-  /** Whether the variant blurs what is behind it, so it draws the tinted fallback on devices without blur. */
-  val needsBlur: Boolean
-    get() = fullFromApi >= 31
-
-  /** Whether the scroll edges blur, which captures the frame's content as a Haze source. */
-  val usesHaze: Boolean
-    get() = this != Opaque
-
-  /** Whether the top scroll edge is drawn translucent, so content scrolls under the header. */
-  val scrollsUnderChrome: Boolean
-    get() = this != Opaque
+  HazeGlassFrosted(
+    title = "3 · Haze glass, frosted",
+    description = "As 2, but everything behind the controls is blurred.",
+    fullFromApi = 33,
+  ),
 }

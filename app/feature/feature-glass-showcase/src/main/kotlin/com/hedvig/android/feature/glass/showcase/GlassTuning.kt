@@ -14,8 +14,6 @@ import androidx.compose.runtime.setValue
 internal class GlassTuning {
   var blurRadius by mutableFloatStateOf(DEFAULT_BLUR_RADIUS)
   var tintAlpha by mutableFloatStateOf(DEFAULT_TINT_ALPHA)
-  var noise by mutableFloatStateOf(DEFAULT_NOISE)
-  var rimStrength by mutableFloatStateOf(DEFAULT_RIM_STRENGTH)
   var refractionStrength by mutableFloatStateOf(DEFAULT_REFRACTION_STRENGTH)
   var refractionDisplacement by mutableFloatStateOf(DEFAULT_REFRACTION_DISPLACEMENT)
   var refractionEdge by mutableFloatStateOf(DEFAULT_REFRACTION_EDGE)
@@ -38,8 +36,6 @@ internal class GlassTuning {
   fun reset() {
     blurRadius = DEFAULT_BLUR_RADIUS
     tintAlpha = DEFAULT_TINT_ALPHA
-    noise = DEFAULT_NOISE
-    rimStrength = DEFAULT_RIM_STRENGTH
     refractionStrength = DEFAULT_REFRACTION_STRENGTH
     refractionDisplacement = DEFAULT_REFRACTION_DISPLACEMENT
     refractionEdge = DEFAULT_REFRACTION_EDGE
@@ -55,8 +51,6 @@ internal class GlassTuning {
   fun describe(): String = buildString {
     appendLine("blurRadius = ${blurRadius.format()}dp")
     appendLine("tintAlpha = ${tintAlpha.format()}")
-    appendLine("noise = ${noise.format()}")
-    appendLine("rimStrength = ${rimStrength.format()}")
     appendLine("refractionStrength = ${refractionStrength.format()}")
     appendLine("refractionDisplacement = ${refractionDisplacement.format()}dp")
     appendLine("refractionEdge = ${refractionEdge.format()}dp")
@@ -71,8 +65,6 @@ internal class GlassTuning {
   private companion object {
     const val DEFAULT_BLUR_RADIUS = 20f
     const val DEFAULT_TINT_ALPHA = 0.35f
-    const val DEFAULT_NOISE = 0.05f
-    const val DEFAULT_RIM_STRENGTH = 1f
     const val DEFAULT_REFRACTION_STRENGTH = 0.7f
     const val DEFAULT_REFRACTION_DISPLACEMENT = 40f
     const val DEFAULT_REFRACTION_EDGE = 16f

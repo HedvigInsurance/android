@@ -104,21 +104,10 @@ internal fun ChatFrame(
       val chromeTop = top + HeaderHeight
       val chromeBottom = bottom + BottomChromeHeight
       Messages(
-        contentPadding = if (variant.scrollsUnderChrome) {
-          PaddingValues(top = chromeTop + 8.dp, bottom = chromeBottom + 8.dp)
-        } else {
-          PaddingValues(top = 8.dp, bottom = 8.dp)
-        },
+        contentPadding = PaddingValues(top = chromeTop + 8.dp, bottom = chromeBottom + 8.dp),
         modifier = Modifier
           .fillMaxSize()
-          .then(
-            if (variant.scrollsUnderChrome) {
-              Modifier
-            } else {
-              Modifier.padding(top = chromeTop, bottom = chromeBottom)
-            },
-          )
-          .then(if (variant.usesHaze) Modifier.hazeSource(hazeState) else Modifier)
+          .hazeSource(hazeState)
           .background(AiGradient.background(tuning.background)),
       )
       Header(
@@ -148,21 +137,7 @@ private fun Header(
   modifier: Modifier = Modifier,
 ) {
   Box(modifier.fillMaxWidth()) {
-    if (variant.scrollsUnderChrome) {
-      Box(
-        Modifier
-          .fillMaxWidth()
-          .topScrollEdge(variant, height = topInset + HeaderHeight),
-      )
-    } else {
-      Box(
-        Modifier
-          .fillMaxWidth()
-          .height(topInset + HeaderHeight)
-          .background(HedvigTheme.colorScheme.backgroundPrimary)
-          .border(0.5.dp, HedvigTheme.colorScheme.borderPrimary),
-      )
-    }
+    Box(Modifier.fillMaxWidth().topScrollEdge(variant, height = topInset + HeaderHeight))
     Row(
       verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier
@@ -195,19 +170,7 @@ private fun Header(
 @Composable
 private fun BottomChrome(variant: GlassVariant, bottomInset: Dp, modifier: Modifier = Modifier) {
   Box(modifier.fillMaxWidth().heightIn(min = BottomChromeHeight + bottomInset)) {
-    Box(
-      Modifier
-        .matchParentSize()
-        .then(
-          if (variant.scrollsUnderChrome) {
-            Modifier.bottomScrollEdge(variant, blurStart = BottomChromeTopPadding)
-          } else {
-            Modifier
-              .background(HedvigTheme.colorScheme.backgroundPrimary)
-              .border(0.5.dp, HedvigTheme.colorScheme.borderPrimary)
-          },
-        ),
-    )
+    Box(Modifier.matchParentSize().bottomScrollEdge(variant, blurStart = BottomChromeTopPadding))
     Column(
       verticalArrangement = Arrangement.spacedBy(12.dp),
       modifier = Modifier

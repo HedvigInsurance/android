@@ -247,7 +247,7 @@ private fun renderingNote(variant: GlassVariant, tuning: GlassTuning): String {
   val api = if (tuning.simulateLegacyApi) 30 else Build.VERSION.SDK_INT
   return when {
     api >= variant.fullFromApi -> "Renders as designed on this device."
-    variant == GlassVariant.HazeGlass && api >= 31 -> "API $api: no refraction, showing the Haze blur preset."
+    variant != GlassVariant.HazeMaterial && api >= 31 -> "API $api: no refraction, showing the Haze blur preset."
     else -> "API $api: blur unavailable, showing the tinted fallback."
   }
 }
